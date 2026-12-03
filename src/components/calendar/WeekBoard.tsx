@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { fillPaint } from "@/lib/categories";
-import { addDays, formatDate, isLockedDate, type ISODate } from "@/lib/dates";
+import { addDays, formatDate, type ISODate } from "@/lib/dates";
 import { formatTimeOfDay } from "@/lib/time";
 import { useApp } from "@/lib/app-context";
 import { TaskCheck } from "@/components/ui/TaskCheck";
@@ -36,7 +36,6 @@ export function WeekBoard({
     <div className="mb-6 grid grid-cols-7 gap-2">
       {days.map((d) => {
         const isToday = d === today;
-        const locked = isLockedDate(d, today);
         const list = tasks.filter((t) => t.scheduled_date === d);
         const ordered = [...list.filter((t) => !t.is_completed), ...list.filter((t) => t.is_completed)];
         return (
@@ -80,7 +79,6 @@ export function WeekBoard({
                     <TaskCheck
                       checked={t.is_completed}
                       onChange={(v) => void actions.update(t, { is_completed: v })}
-                      disabled={locked}
                       label={t.title}
                       size="sm"
                     />
@@ -99,7 +97,7 @@ export function WeekBoard({
                 );
               })}
             </ul>
-            {!locked && <AddTask onAdd={(title) => actions.create(title, d)} />}
+            <AddTask onAdd={(title) => actions.create(title, d)} />
           </section>
         );
       })}

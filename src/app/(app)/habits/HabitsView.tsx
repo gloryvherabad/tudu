@@ -80,7 +80,7 @@ export function HabitsView() {
     let synced = 0;
     if (editing && (editing.title !== saved.title || editing.category_id !== saved.category_id)) {
       // Keep tasks added from this habit in step: today, upcoming and undated ones.
-      // Past days stay as they were (and lock after 48 hours anyway).
+      // Past days stay as they were.
       const { data: rows } = await supabase
         .from("tasks")
         .update({ title: saved.title, category_id: saved.category_id })

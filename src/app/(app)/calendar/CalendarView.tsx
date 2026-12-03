@@ -18,7 +18,6 @@ import {
   dayLabel,
   endOfMonth,
   formatDate,
-  isLockedDate,
   isValidISODate,
   startOfMonth,
   startOfWeek,
@@ -125,11 +124,11 @@ export function CalendarView() {
                 <section key={d} id={`day-${d}`} aria-labelledby={`day-${d}-h`} className="mb-4 scroll-mt-16">
                   <h3
                     id={`day-${d}-h`}
-                    className={`pb-2 text-subheading ${isLockedDate(d, today) ? "text-text-disabled" : ""}`}
+                    className={`pb-2 text-subheading ${d < today ? "text-text-disabled" : ""}`}
                   >
                     {dayLabel(d, today)}
                   </h3>
-                  <TaskList addTo={d} tasks={tasksOn(d)} actions={actions} emptyText={isLockedDate(d, today) ? "No tasks" : undefined} />
+                  <TaskList addTo={d} tasks={tasksOn(d)} actions={actions} />
                 </section>
               ))
             )}
@@ -180,7 +179,7 @@ export function CalendarView() {
               addTo={date}
               tasks={dayTasks}
               actions={actions}
-              emptyText={isLockedDate(date, today) ? "No tasks" : "Nothing scheduled for this day. Add a task below."}
+              emptyText="Nothing scheduled for this day. Add a task below."
             />
           )}
         </>
