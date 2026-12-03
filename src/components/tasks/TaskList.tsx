@@ -24,7 +24,6 @@ import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import {
   formatDate,
-  isLockedDate,
   shortDateLabel,
   type ISODate,
 } from "@/lib/dates";
@@ -117,8 +116,7 @@ export function TaskList({
   const [rescheduling, setRescheduling] = useState<Task | null>(null);
   const [categorizing, setCategorizing] = useState<Task | null>(null);
 
-  const isLocked = (t: Task) => isLockedDate(t.scheduled_date, today);
-  const canAdd = addTo !== undefined && !isLockedDate(addTo, today);
+  const canAdd = addTo !== undefined;
   const openTasks = tasks.filter((t) => !t.is_completed);
   const ordered = keepOrder
     ? tasks
@@ -231,7 +229,6 @@ export function TaskList({
               const canMove =
                 sortable &&
                 openIndex >= 0 &&
-                !isLocked(t) &&
                 !t.id.startsWith("temp-");
               const moveItems = canMove
                 ? [
@@ -263,7 +260,6 @@ export function TaskList({
                   completed={t.is_completed}
                   category={categoryFor(t)}
                   meta={metaFor(t)}
-                  locked={isLocked(t)}
                   // Done tasks on past days aren't crossed out.
                   strike={!(t.scheduled_date && t.scheduled_date < today)}
                   onToggle={(is_completed) =>
