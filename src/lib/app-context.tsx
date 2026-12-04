@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { todayIn, type ISODate } from "@/lib/dates";
 import type { Category, Habit, Profile } from "@/lib/types";
-import type { TaskSuggestion } from "@/components/ui/TaskInput";
+import type { TaskSuggestion } from "@/components/ui/SlashMenu";
 
 type AppContextValue = {
   supabase: SupabaseClient;

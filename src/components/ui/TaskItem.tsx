@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import type { Category } from "@/lib/types";
+import type { Category, Habit } from "@/lib/types";
 import { formatTimeOfDay } from "@/lib/time";
 import { TaskCheck } from "./TaskCheck";
 import { CategoryBadge } from "./CategoryBadge";
 import { Menu, type MenuItem } from "./Menu";
+import { SlashMenu, useSlashMenu, type SlashOption, type TaskSuggestion } from "./SlashMenu";
 
 export type TaskItemProps = {
   title: string;
@@ -28,6 +29,13 @@ export type TaskItemProps = {
   onDelete?: () => void;
   /** Extra menu items (e.g. "Change category"). */
   menuItems?: MenuItem[];
+  /** Typing "/" while editing picks a habit, category or saved task. */
+  slash?: {
+    categories: Category[];
+    habits: Habit[];
+    loadSuggestions: () => Promise<TaskSuggestion[]>;
+    onPick: (o: SlashOption) => void;
+  };
 };
 
 /**
@@ -48,6 +56,7 @@ export function TaskItem({
   rescheduleLabel = "Reschedule",
   onDelete,
   menuItems = [],
+  slash,
 }: TaskItemProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(title);
@@ -69,8 +78,22 @@ export function TaskItem({
     setEditing(true);
   };
 
+  const slashMenu = useSlashMenu({
+    value: editing ? draft : "",
+    categories: slash?.categories ?? [],
+    habits: slash?.habits ?? [],
+    loadSuggestions: slash?.loadSuggestions,
+  });
+
+  /** A category keeps the field open; a habit or saved task replaces the task right away. */
+  const pick = (o: SlashOption) => {
+    if (o.kind === "category") setDraft(title);
+    else setEditing(false);
+    slash?.onPick(o);
+  };
+
   const save = () => {
-    const next = draft.trim();
+    const next = draft.replace(/^\//, "").trim();
     setEditing(false);
     if (next && next !== title) onRename?.(next);
   };
@@ -131,21 +154,29 @@ export function TaskItem({
               {formatTimeOfDay(time)}
             </span>
           )}
-          <div className="min-w-0 flex-1">
+          <div className="relative min-w-0 flex-1">
             {editing ? (
               <input
                 ref={inputRef}
+                {...slashMenu.inputProps}
                 aria-label="Task title"
                 value={draft}
                 maxLength={500}
                 onChange={(e) => setDraft(e.target.value)}
                 onBlur={save}
                 onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return;
+                  if (slashMenu.onArrowKey(e)) return;
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    save();
+                    if (slashMenu.activeOption) pick(slashMenu.activeOption);
+                    else save();
                   } else if (e.key === "Escape") {
                     e.preventDefault();
+                    if (slashMenu.open) {
+                      setDraft(draft.slice(1));
+                      return;
+                    }
                     setDraft(title);
                     setEditing(false);
                   }
@@ -164,6 +195,13 @@ export function TaskItem({
               >
                 {title}
               </p>
+            )}
+            {editing && (
+              <SlashMenu
+                {...slashMenu.menuProps}
+                onPick={pick}
+                emptyHint={(text) => `Nothing matches. Press Enter to rename to “${text}”.`}
+              />
             )}
           </div>
           {category && !editing && (
