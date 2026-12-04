@@ -9,6 +9,8 @@ import { addDays, formatDate, type ISODate } from "@/lib/dates";
 import { formatTimeOfDay } from "@/lib/time";
 import { useApp } from "@/lib/app-context";
 import { TaskCheck } from "@/components/ui/TaskCheck";
+import { CategoryBadge } from "@/components/ui/CategoryBadge";
+import { SlashMenu, useSlashMenu, type SlashOption } from "@/components/ui/SlashMenu";
 import type { Task } from "@/lib/types";
 import type { TaskActions } from "@/lib/use-tasks";
 
@@ -34,7 +36,7 @@ export function WeekBoard({
 
   return (
     <div className="mb-6 grid grid-cols-7 gap-2">
-      {days.map((d) => {
+      {days.map((d, i) => {
         const isToday = d === today;
         const list = tasks.filter((t) => t.scheduled_date === d);
         const ordered = [...list.filter((t) => !t.is_completed), ...list.filter((t) => t.is_completed)];
@@ -97,7 +99,10 @@ export function WeekBoard({
                 );
               })}
             </ul>
-            <AddTask onAdd={(title) => actions.create(title, d)} />
+            <AddTask
+              alignRight={i >= 4}
+              onAdd={(title, categoryId, habitId) => actions.create(title, d, categoryId, null, habitId ?? null)}
+            />
           </section>
         );
       })}
@@ -106,14 +111,42 @@ export function WeekBoard({
 }
 
 /** "Add task" under a day's tasks: shows on hover (always on touch), turns into a field when clicked. */
-function AddTask({ onAdd }: { onAdd: (title: string) => void | Promise<void> }) {
+/** Small add field for one day. Type "/" to pick a habit, category or saved task. */
+function AddTask({
+  onAdd,
+  alignRight,
+}: {
+  onAdd: (title: string, categoryId: string | null, habitId?: string) => void | Promise<void>;
+  /** Open the "/" menu towards the left (for the last columns). */
+  alignRight: boolean;
+}) {
+  const { categories, habits, loadSuggestions } = useApp();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const slash = useSlashMenu({ value, categories, habits, loadSuggestions });
+  const category = categories.find((c) => c.id === categoryId);
+  const known = (id: string | null) => (id && categories.some((c) => c.id === id) ? id : null);
 
   const submit = () => {
-    const title = value.trim();
-    if (title) void onAdd(title);
+    const title = value.replace(/^\//, "").trim();
+    if (title) void onAdd(title, categoryId);
     setValue("");
+    setCategoryId(null);
+  };
+
+  const pick = (o: SlashOption) => {
+    if (o.kind === "habit") {
+      void onAdd(o.habit.title, known(o.habit.category_id), o.habit.id);
+      setValue("");
+      setCategoryId(null);
+    } else if (o.kind === "category") {
+      setCategoryId(o.category.id);
+      setValue("");
+    } else {
+      setValue(o.task.title);
+      setCategoryId(known(o.task.category_id));
+    }
   };
 
   if (!open) {
@@ -138,18 +171,28 @@ function AddTask({ onAdd }: { onAdd: (title: string) => void | Promise<void> }) 
         e.preventDefault();
         submit();
       }}
-      className="mt-1"
+      className="relative mt-1"
     >
+      {category && <CategoryBadge name={category.name} color={category.color} className="mb-1" />}
       <input
         autoFocus
+        {...slash.inputProps}
         aria-label="New task"
         value={value}
         maxLength={500}
-        placeholder="Task name"
+        placeholder="Task name, or /"
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Escape") {
+          if (e.nativeEvent.isComposing) return;
+          if (slash.onArrowKey(e)) return;
+          if (e.key === "Enter" && slash.activeOption) {
+            e.preventDefault();
+            pick(slash.activeOption);
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            if (slash.open) return setValue(value.slice(1));
             setValue("");
+            setCategoryId(null);
             setOpen(false);
           }
         }}
@@ -158,6 +201,12 @@ function AddTask({ onAdd }: { onAdd: (title: string) => void | Promise<void> }) 
           setOpen(false);
         }}
         className="w-full rounded-md border border-border-strong bg-bg p-1.5 text-secondary focus:border-primary focus:outline-none"
+      />
+      <SlashMenu
+        {...slash.menuProps}
+        onPick={pick}
+        emptyHint={(text) => `Nothing matches. Press Enter to add “${text}”.`}
+        position={alignRight ? "right-0 w-72" : "left-0 w-72"}
       />
     </form>
   );
