@@ -133,10 +133,13 @@ export function SlashMenu({
   categories,
   onPick,
   emptyHint,
+  position = "inset-x-0",
 }: ReturnType<typeof useSlashMenu>["menuProps"] & {
   onPick: (o: SlashOption) => void;
   /** Shown when nothing matches the typed text. */
   emptyHint: (text: string) => string;
+  /** Horizontal placement and width. Defaults to the width of the container. */
+  position?: string;
 }) {
   if (!open) return null;
   const findCategory = (id: string | null) => categories.find((c) => c.id === id);
@@ -144,7 +147,7 @@ export function SlashMenu({
   return (
     <div
       ref={menuRef}
-      className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 scroll-mb-[calc(var(--spacing-bottom-nav)+1rem)] overflow-y-auto rounded-lg bg-bg p-1 shadow-popover md:scroll-mb-4"
+      className={`absolute ${position} top-full z-30 mt-1 max-h-72 scroll-mb-[calc(var(--spacing-bottom-nav)+1rem)] overflow-y-auto rounded-lg bg-bg p-1 shadow-popover md:scroll-mb-4`}
     >
       {suggestions === null && matches.length === 0 ? (
         <p className="px-2 py-2 text-secondary text-text-secondary">Loading saved tasks…</p>
