@@ -22,11 +22,12 @@ export function RescheduleDialog({
   const [value, setValue] = useState(current ?? today);
 
   useEffect(() => {
-    if (open) setValue(current && current >= today ? current : today);
+    if (open) setValue(current ?? today);
   }, [open, current, today]);
 
-  const valid = isValidISODate(value) && value >= today;
+  const valid = isValidISODate(value);
   const quick: Array<[string, ISODate]> = [
+    ["Yesterday", addDays(today, -1)],
     ["Today", today],
     ["Tomorrow", addDays(today, 1)],
     ["Next week", addDays(today, 7)],
@@ -64,7 +65,6 @@ export function RescheduleDialog({
       <input
         id="reschedule-date"
         type="date"
-        min={today}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none"

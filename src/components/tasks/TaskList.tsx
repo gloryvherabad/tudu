@@ -275,6 +275,28 @@ export function TaskList({
                         : { title },
                     );
                   }}
+                  slash={{
+                    categories,
+                    habits,
+                    loadSuggestions,
+                    onPick: (o) => {
+                      const known = (id: string | null) =>
+                        id && categories.some((c) => c.id === id) ? id : null;
+                      if (o.kind === "category")
+                        void actions.update(t, { category_id: o.category.id });
+                      else if (o.kind === "habit")
+                        void actions.update(t, {
+                          title: o.habit.title,
+                          category_id: known(o.habit.category_id),
+                          habit_id: o.habit.id,
+                        });
+                      else
+                        void actions.update(t, {
+                          title: o.task.title,
+                          ...(known(o.task.category_id) ? { category_id: o.task.category_id } : {}),
+                        });
+                    },
+                  }}
                   onReschedule={() => setRescheduling(t)}
                   rescheduleLabel={
                     t.scheduled_date === null ? "Schedule" : "Reschedule"

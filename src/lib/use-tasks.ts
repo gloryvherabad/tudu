@@ -30,7 +30,7 @@ export type TaskQuery =
       today: ISODate;
     };
 
-export type TaskPatch = Partial<Pick<Task, "title" | "is_completed" | "scheduled_date" | "category_id" | "sort_order" | "start_time">>;
+export type TaskPatch = Partial<Pick<Task, "title" | "is_completed" | "scheduled_date" | "category_id" | "sort_order" | "start_time" | "habit_id">>;
 
 const SEARCH_LIMIT = 200;
 

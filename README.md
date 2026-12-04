@@ -23,7 +23,7 @@ This creates the `profiles`, `categories` and `tasks` tables, turns on Row Level
 and adds the task rules.
 
 Then run each later file in `supabase/migrations/` once, in number order. For example,
-`0010_unlock_past_days.sql` makes tasks on past days editable.
+`0011_move_tasks_to_past_days.sql` lets tasks move to any day, past days included.
 
 ## Environment variables
 
