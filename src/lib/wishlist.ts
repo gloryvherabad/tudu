@@ -2,7 +2,7 @@ import type { WishlistItem } from "./types";
 
 export const WISHLIST_BUCKET = "wishlist-images";
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-export const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "INR", "PHP", "SGD", "MXN", "BRL"];
+export const CURRENCIES = ["PHP", "USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "INR", "SGD", "MXN", "BRL"];
 
 /** Calendar date ("YYYY-MM-DD") of a timestamp in the given timezone. */
 export function dateIn(iso: string, timeZone: string): string {

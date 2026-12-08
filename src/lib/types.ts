@@ -78,7 +78,7 @@ export type WishlistItem = {
   product_url: string | null;
   /** Comes back from the database as a string (numeric column). */
   price: number | string | null;
-  /** ISO 4217 code, e.g. "USD". */
+  /** ISO 4217 code, e.g. "PHP". */
   currency: string;
   notes: string | null;
   status: WishlistStatus;

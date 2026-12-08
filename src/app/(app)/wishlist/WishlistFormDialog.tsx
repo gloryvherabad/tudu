@@ -47,7 +47,7 @@ export function WishlistFormDialog({
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [productUrl, setProductUrl] = useState("");
   const [price, setPrice] = useState("");
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("PHP");
   const [notes, setNotes] = useState("");
   // Set when an uploaded image is removed while editing.
   const [removedUpload, setRemovedUpload] = useState(false);
@@ -77,7 +77,7 @@ export function WishlistFormDialog({
     setRemovedUpload(false);
     setProductUrl(item?.product_url ?? "");
     setPrice(item?.price != null ? String(item.price) : "");
-    setCurrency(item?.currency ?? localStorage.getItem(CURRENCY_KEY) ?? "USD");
+    setCurrency(item?.currency ?? localStorage.getItem(CURRENCY_KEY) ?? "PHP");
     setNotes(item?.notes ?? "");
     setErrors({});
     setFormError(null);

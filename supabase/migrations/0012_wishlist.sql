@@ -9,7 +9,7 @@ create table public.wishlist_items (
   image_url    text check (image_url is null or (image_url ~* '^https?://' and char_length(image_url) <= 2000)),
   product_url  text check (product_url is null or (product_url ~* '^https?://' and char_length(product_url) <= 2000)),
   price        numeric(12, 2) check (price is null or price >= 0),
-  currency     text not null default 'USD' check (currency ~ '^[A-Z]{3}$'),
+  currency     text not null default 'PHP' check (currency ~ '^[A-Z]{3}$'),
   notes        text check (notes is null or char_length(notes) <= 2000),
   status       text not null default 'active' check (status in ('active', 'purchased')),
   created_at   timestamptz not null default now(),
