@@ -1,35 +1,58 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { MonthHeatmap, MonthHeatmapLarge } from "@/components/habits/HabitHeatmap";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { MonthHeatmap, MonthHeatmapLarge, type DayLevel } from "@/components/habits/HabitHeatmap";
 import { IconButton } from "@/components/ui/IconButton";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
 import { addMonths, endOfMonth, formatDate, startOfMonth, type ISODate } from "@/lib/dates";
-import type { Habit } from "@/lib/types";
-import { useHabitHistory } from "@/lib/use-habit-history";
+import type { Category, Habit } from "@/lib/types";
+import { useHabitHistory, useHabitsHistory } from "@/lib/use-habit-history";
 
 type View = "year" | "month";
 
-/**
- * A habit's daily history as a heatmap, by year or by month.
- * Tap a day to mark or unmark it. `heading` sits next to the habit icon.
- */
-export function HabitOverview({ habit, heading }: { habit: Habit; heading: ReactNode }) {
-  const { categories, today, profile } = useApp();
-  const category = categories.find((c) => c.id === habit.category_id);
+/** The Year / Month view and the period shown. */
+function usePeriod() {
+  const { today } = useApp();
   const [view, setView] = useState<View>("year");
   const [month, setMonth] = useState<ISODate>(startOfMonth(today));
   const year = month.slice(0, 4);
+  return {
+    view,
+    setView,
+    month,
+    setMonth,
+    from: view === "year" ? `${year}-01-01` : month,
+    to: view === "year" ? `${year}-12-31` : endOfMonth(month),
+  };
+}
+type Period = ReturnType<typeof usePeriod>;
 
-  const from = view === "year" ? `${year}-01-01` : month;
-  const to = view === "year" ? `${year}-12-31` : endOfMonth(month);
-  const { done, loading, toggle } = useHabitHistory(habit, from, to);
-
+function OverviewBody({
+  period,
+  category,
+  heading,
+  loading,
+  levelOf,
+  onToggle,
+  describe,
+}: {
+  period: Period;
+  category: Category | undefined;
+  heading: ReactNode;
+  loading: boolean;
+  levelOf: (d: ISODate) => DayLevel;
+  onToggle?: (d: ISODate) => void;
+  describe?: (d: ISODate) => string | undefined;
+}) {
+  const { today, profile } = useApp();
+  const { view, setView, month, setMonth } = period;
+  const year = month.slice(0, 4);
   const step = (dir: 1 | -1) => setMonth(addMonths(month, view === "year" ? dir * 12 : dir));
   const label = view === "year" ? year : formatDate(month, { month: "long", year: "numeric" });
   const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}-01`);
+  const shared = { today, weekStartsOn: profile.week_starts_on, levelOf, onToggle, describe };
 
   return (
     <div
@@ -37,12 +60,7 @@ export function HabitOverview({ habit, heading }: { habit: Habit; heading: React
       data-neutral={category ? undefined : ""}
       style={{ "--accent": category?.color.startsWith("#") ? category.color : `var(--color-cat-${category?.color})` } as React.CSSProperties}
     >
-      <div className="mb-5 flex items-center gap-2.5">
-        <span className="habit-done inline-flex size-7 shrink-0 items-center justify-center rounded-full" aria-hidden>
-          <Check className="size-4" strokeWidth={3} />
-        </span>
-        {heading}
-      </div>
+      <div className="mb-4 flex min-w-0 items-center gap-2">{heading}</div>
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="History view" className="flex rounded-md border border-border p-0.5">
@@ -77,10 +95,7 @@ export function HabitOverview({ habit, heading }: { habit: Habit; heading: React
               <MonthHeatmap
                 key={m}
                 month={m}
-                today={today}
-                weekStartsOn={profile.week_starts_on}
-                done={done}
-                onToggle={(d) => void toggle(d)}
+                {...shared}
                 onOpen={() => {
                   setMonth(m);
                   setView("month");
@@ -89,15 +104,60 @@ export function HabitOverview({ habit, heading }: { habit: Habit; heading: React
             ))}
           </div>
         ) : (
-          <MonthHeatmapLarge
-            month={month}
-            today={today}
-            weekStartsOn={profile.week_starts_on}
-            done={done}
-            onToggle={(d) => void toggle(d)}
-          />
+          <MonthHeatmapLarge month={month} {...shared} />
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * A habit's daily history as a heatmap, by year or by month.
+ * Tap a day to mark or unmark it.
+ */
+export function HabitOverview({ habit, heading }: { habit: Habit; heading: ReactNode }) {
+  const { categories } = useApp();
+  const period = usePeriod();
+  const { done, loading, toggle } = useHabitHistory(habit, period.from, period.to);
+  return (
+    <OverviewBody
+      period={period}
+      category={categories.find((c) => c.id === habit.category_id)}
+      heading={heading}
+      loading={loading}
+      levelOf={(d) => (done.has(d) ? "done" : "none")}
+      onToggle={(d) => void toggle(d)}
+    />
+  );
+}
+
+/**
+ * A category's habits together: a day is filled when all of them were done,
+ * lighter when only some were. Read-only.
+ */
+export function CategoryOverview({
+  category,
+  habits,
+  heading,
+}: {
+  category: Category | undefined;
+  habits: Habit[];
+  heading: ReactNode;
+}) {
+  const period = usePeriod();
+  const { counts, loading } = useHabitsHistory(habits, period.from, period.to);
+  const total = habits.length;
+  return (
+    <OverviewBody
+      period={period}
+      category={category}
+      heading={heading}
+      loading={loading}
+      levelOf={(d) => {
+        const n = counts.get(d) ?? 0;
+        return n === 0 ? "none" : n >= total ? "done" : "partial";
+      }}
+      describe={(d) => `${counts.get(d) ?? 0} of ${total} ${total === 1 ? "habit" : "habits"} done`}
+    />
   );
 }
