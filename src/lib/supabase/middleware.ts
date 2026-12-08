@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSafePath } from "@/lib/safe-path";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/setup-needed"];
+// /api/google/cron checks its own secret (Vercel Cron has no session).
+const PUBLIC_PATHS = ["/login", "/auth", "/setup-needed", "/api/google/cron"];
 
 
 /** True when the Supabase settings are present and the URL looks valid. */

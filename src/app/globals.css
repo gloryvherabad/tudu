@@ -128,3 +128,37 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Habit heatmap. Set --accent to the habit's category color on .habit-heat.
+ * Category colors are soft pastels, so done days use a deeper, more vivid
+ * version of the same hue; missed days a faint tint of it.
+ */
+@layer components {
+  .habit-heat {
+    --done: oklch(from var(--accent) min(l, 0.74) max(c, 0.13) h);
+    --missed: color-mix(in oklab, var(--done) 14%, var(--color-bg));
+    /* Black or white text, whichever reads better on --done. */
+    --on-done: oklch(from var(--done) clamp(0, (0.66 - l) * 1000, 1) 0 0);
+  }
+  .habit-heat[data-neutral] {
+    --done: var(--color-primary);
+    --on-done: var(--color-on-primary);
+  }
+  @supports not (color: oklch(from red l c h)) {
+    .habit-heat {
+      --done: var(--accent);
+      --on-done: var(--color-text);
+    }
+  }
+  .habit-done {
+    background-color: var(--done);
+    color: var(--on-done);
+  }
+  .habit-missed {
+    background-color: var(--missed);
+  }
+  .habit-future {
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+}
