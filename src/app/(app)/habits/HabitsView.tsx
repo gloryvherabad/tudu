@@ -1,8 +1,7 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, CalendarPlus, ChevronRight, Ellipsis, Pencil, Plus, Repeat, Tag, Trash2 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -16,7 +15,10 @@ import { useApp } from "@/lib/app-context";
 import { dotPaint } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import type { Category, CategoryColor, Habit } from "@/lib/types";
+import { HabitOverview } from "@/components/habits/HabitOverview";
 import { HabitFormDialog } from "./HabitFormDialog";
+
+const OVERVIEW_KEY = "tudu.habits.overview";
 
 const sortByTitle = (hs: Habit[]) => [...hs].sort((a, b) => a.title.localeCompare(b.title));
 
@@ -121,6 +123,18 @@ export function HabitsView() {
       habits: habits.filter((h) => !h.category_id || !categories.some((c) => c.id === h.category_id)),
     },
   ].filter((g) => g.category || g.habits.length > 0);
+
+  // The habit shown in the overview under the categories. Remembered on this device.
+  const ordered = groups.flatMap((g) => g.habits);
+  const [overviewId, setOverviewId] = useState<string | null>(null);
+  useEffect(() => setOverviewId(localStorage.getItem(OVERVIEW_KEY)), []);
+  const overviewHabit = ordered.find((h) => h.id === overviewId) ?? ordered[0];
+  const overviewRef = useRef<HTMLElement>(null);
+  const showInOverview = (h: Habit) => {
+    setOverviewId(h.id);
+    localStorage.setItem(OVERVIEW_KEY, h.id);
+    overviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   /** Quick add from a category's "Add habit" row. Returns false when it couldn't be saved. */
   const createHabit = async (title: string, category_id: string | null) => {
@@ -235,12 +249,14 @@ export function HabitsView() {
                 {g.habits.map((h) => (
                   <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
                     <Repeat className="size-4 shrink-0 text-text-secondary" aria-hidden />
-                    <Link
-                      href={`/habits/${h.id}`}
-                      className="min-w-0 flex-1 truncate text-body underline-offset-2 hover:underline"
+                    <button
+                      type="button"
+                      onClick={() => showInOverview(h)}
+                      title="Show its history below"
+                      className="min-w-0 flex-1 truncate text-left text-body underline-offset-2 hover:underline"
                     >
                       {h.title}
-                    </Link>
+                    </button>
                     <IconButton
                       label="Add to today"
                       icon={<CalendarPlus className="size-4" />}
@@ -250,7 +266,7 @@ export function HabitsView() {
                     <Menu
                       items={[
                         { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addToToday(h) },
-                        { label: "View history", icon: <CalendarDays className="size-4" />, onSelect: () => router.push(`/habits/${h.id}`) },
+                        { label: "View history", icon: <CalendarDays className="size-4" />, onSelect: () => showInOverview(h) },
                         { label: "Edit habit", icon: <Pencil className="size-4" />, onSelect: () => setEditing(h) },
                         { label: "Delete habit", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(h) },
                       ]}
@@ -271,6 +287,42 @@ export function HabitsView() {
               <AddHabit onAdd={(title) => createHabit(title, g.category?.id ?? null)} />
             </CategorySection>
           ))}
+
+          {overviewHabit && (
+            <section ref={overviewRef} aria-label="Habit history" className="mt-8 scroll-mt-6 border-t border-border pt-6">
+              <HabitOverview
+                habit={overviewHabit}
+                heading={
+                  <>
+                    <label htmlFor="habit-overview-pick" className="sr-only">
+                      Habit
+                    </label>
+                    <select
+                      id="habit-overview-pick"
+                      value={overviewHabit.id}
+                      onChange={(e) => {
+                        setOverviewId(e.target.value);
+                        localStorage.setItem(OVERVIEW_KEY, e.target.value);
+                      }}
+                      className="-ml-1 min-w-0 max-w-full truncate rounded-md bg-transparent py-0.5 pr-1 pl-1 text-heading hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                    >
+                      {groups
+                        .filter((g) => g.habits.length > 0)
+                        .map((g) => (
+                          <optgroup key={g.id} label={g.name}>
+                            {g.habits.map((h) => (
+                              <option key={h.id} value={h.id}>
+                                {h.title}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                    </select>
+                  </>
+                }
+              />
+            </section>
+          )}
         </>
       )}
 
