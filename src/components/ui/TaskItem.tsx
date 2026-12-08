@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Category, Habit } from "@/lib/types";
@@ -29,6 +29,8 @@ export type TaskItemProps = {
   onDelete?: () => void;
   /** Extra menu items (e.g. "Change category"). */
   menuItems?: MenuItem[];
+  /** Small marker next to the title, e.g. for tasks from Google Calendar. */
+  indicator?: ReactNode;
   /** Typing "/" while editing picks a habit, category or saved task. */
   slash?: {
     categories: Category[];
@@ -57,6 +59,7 @@ export function TaskItem({
   onDelete,
   menuItems = [],
   slash,
+  indicator,
 }: TaskItemProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(title);
@@ -204,6 +207,7 @@ export function TaskItem({
               />
             )}
           </div>
+          {indicator && !editing && <span className="shrink-0 pt-1">{indicator}</span>}
           {category && !editing && (
             <CategoryBadge name={category.name} color={category.color} className="shrink-0 pt-0.5" />
           )}

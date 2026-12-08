@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, CalendarCheck, Tag } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarCheck, ExternalLink, Info, Tag } from "lucide-react";
 import {
   closestCenter,
   DndContext,
@@ -20,6 +20,7 @@ import {
 import { cn } from "@/lib/cn";
 import { TaskInput } from "@/components/ui/TaskInput";
 import { TaskItem } from "@/components/ui/TaskItem";
+import { GoogleIndicator } from "@/components/ui/GoogleMark";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import {
@@ -28,9 +29,10 @@ import {
   type ISODate,
 } from "@/lib/dates";
 import type { Task } from "@/lib/types";
-import { parseLeadingTime } from "@/lib/time";
+import { formatTimeOfDay, parseLeadingTime } from "@/lib/time";
 import type { TaskActions } from "@/lib/use-tasks";
 import { CategoryDialog } from "./CategoryDialog";
+import { EventDetailsDialog } from "./EventDetailsDialog";
 import { RescheduleDialog } from "./RescheduleDialog";
 
 /**
@@ -115,6 +117,7 @@ export function TaskList({
   const toast = useToast();
   const [rescheduling, setRescheduling] = useState<Task | null>(null);
   const [categorizing, setCategorizing] = useState<Task | null>(null);
+  const [details, setDetails] = useState<Task | null>(null);
 
   const canAdd = addTo !== undefined;
   const openTasks = tasks.filter((t) => !t.is_completed);
@@ -174,8 +177,14 @@ export function TaskList({
       timeZone: profile.timezone,
     }).format(new Date(iso));
 
+  /** "Until 10am · Room 4" for imported events. */
+  const eventExtras = (t: Task) =>
+    [t.start_time && t.end_time ? `Until ${formatTimeOfDay(t.end_time)}` : null, t.location || null].filter(
+      (x): x is string => !!x,
+    );
+
   const metaFor = (t: Task) => {
-    const parts: string[] = [];
+    const parts: string[] = [...eventExtras(t)];
     if (showTimestamps) {
       if (t.scheduled_date) parts.push(shortDateLabel(t.scheduled_date, today));
       if (!t.id.startsWith("temp-")) parts.push(`Created ${stamp(t.created_at)}`);
@@ -302,7 +311,27 @@ export function TaskList({
                     t.scheduled_date === null ? "Schedule" : "Reschedule"
                   }
                   onDelete={() => actions.remove(t)}
+                  indicator={t.source === "google" ? <GoogleIndicator /> : undefined}
                   menuItems={[
+                    ...(t.source === "google"
+                      ? [
+                          {
+                            label: "Event details",
+                            icon: <Info className="size-4" />,
+                            onSelect: () => setDetails(t),
+                          },
+                          ...(t.google_event_url
+                            ? [
+                                {
+                                  label: "Open in Google Calendar",
+                                  icon: <ExternalLink className="size-4" />,
+                                  onSelect: () =>
+                                    window.open(t.google_event_url!, "_blank", "noopener,noreferrer"),
+                                },
+                              ]
+                            : []),
+                        ]
+                      : []),
                     // Put any open task (Inbox, project, another day) on today's list.
                     ...(!t.is_completed && t.scheduled_date !== today
                       ? [
@@ -360,6 +389,15 @@ export function TaskList({
           if (rescheduling)
             void actions.update(rescheduling, { scheduled_date });
           setRescheduling(null);
+        }}
+      />
+      <EventDetailsDialog
+        task={details}
+        onClose={() => setDetails(null)}
+        onSave={(patch) => (details ? actions.update(details, patch) : Promise.resolve(false))}
+        onRemove={() => {
+          if (details) void actions.remove(details);
+          setDetails(null);
         }}
       />
       <CategoryDialog

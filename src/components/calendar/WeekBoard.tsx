@@ -10,6 +10,7 @@ import { formatTimeOfDay } from "@/lib/time";
 import { useApp } from "@/lib/app-context";
 import { TaskCheck } from "@/components/ui/TaskCheck";
 import { CategoryBadge } from "@/components/ui/CategoryBadge";
+import { GoogleIndicator } from "@/components/ui/GoogleMark";
 import { SlashMenu, useSlashMenu, type SlashOption } from "@/components/ui/SlashMenu";
 import type { Task } from "@/lib/types";
 import type { TaskActions } from "@/lib/use-tasks";
@@ -92,6 +93,7 @@ export function WeekBoard({
                         t.is_completed ? cn("text-text-disabled", d >= today && "line-through") : "text-text",
                       )}
                     >
+                      {t.source === "google" && <GoogleIndicator className="mr-1 align-[-1px]" />}
                       {t.start_time && <span className="font-medium tabular-nums">{formatTimeOfDay(t.start_time)} </span>}
                       {t.title}
                     </button>

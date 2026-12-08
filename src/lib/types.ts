@@ -66,6 +66,32 @@ export type Task = {
   deleted_at: string | null;
   /** Position in the list; lower comes first. */
   sort_order: number;
+  /** Where the task came from. Missing until migration 0013 ("tudu" then). */
+  source?: "tudu" | "google";
+  description?: string | null;
+  /** End time of day ("HH:MM" or "HH:MM:SS"), for imported events. */
+  end_time?: string | null;
+  location?: string | null;
+  google_calendar_id?: string | null;
+  google_event_id?: string | null;
+  /** Link to the event in Google Calendar. */
+  google_event_url?: string | null;
+};
+
+export type GoogleConnection = {
+  google_email: string | null;
+  connected_at: string;
+  last_synced_at: string | null;
+  last_sync_error: string | null;
+};
+
+export type GoogleCalendar = {
+  user_id: string;
+  calendar_id: string;
+  summary: string;
+  color: string | null;
+  is_primary: boolean;
+  selected: boolean;
 };
 
 export type WishlistStatus = "active" | "purchased";

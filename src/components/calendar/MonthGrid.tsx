@@ -1,5 +1,6 @@
 "use client";
 
+import { GoogleMark } from "@/components/ui/GoogleMark";
 import { cn } from "@/lib/cn";
 import { fillPaint } from "@/lib/categories";
 import { addDays, formatDate, type ISODate } from "@/lib/dates";
@@ -108,6 +109,7 @@ export function MonthGrid({
                       )}
                       style={categoryOf(t) ? fillPaint(categoryOf(t)!.color).style : undefined}
                     >
+                      {t.source === "google" && <GoogleMark className="hidden size-2.5 shrink-0 sm:inline" />}
                       {t.start_time && (
                         <span className="hidden shrink-0 sm:inline">{formatTimeOfDay(t.start_time)}</span>
                       )}

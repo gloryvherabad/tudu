@@ -1,10 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { CalendarHeader, type CalendarViewName } from "@/components/calendar/CalendarHeader";
+import { CalendarSources, useSourceFilter } from "@/components/calendar/CalendarSources";
+import { GoogleCalendarDialog } from "@/components/calendar/GoogleCalendarDialog";
+import { GoogleMark } from "@/components/ui/GoogleMark";
+import { useToast } from "@/components/ui/Toast";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
 import { MonthStrip } from "@/components/calendar/MonthStrip";
 import { WeekBoard } from "@/components/calendar/WeekBoard";
@@ -23,7 +27,21 @@ import {
   startOfWeek,
   type ISODate,
 } from "@/lib/dates";
+import { useGoogleCalendar } from "@/lib/use-google-calendar";
 import { useTasks } from "@/lib/use-tasks";
+
+/** Messages for ?google=… after connecting. */
+const GOOGLE_RESULTS: Record<string, { message: string; error?: boolean }> = {
+  connected: { message: "Google Calendar connected. Choose which calendars to import." },
+  cancelled: { message: "Google Calendar wasn't connected." },
+  failed: { message: "Couldn't connect Google Calendar. Try again.", error: true },
+  "no-calendar-access": {
+    message: "Google didn't share your calendar. Connect again and allow calendar access.",
+    error: true,
+  },
+  "not-configured": { message: "Google Calendar isn't set up on this site yet.", error: true },
+  "setup-needed": { message: "Google Calendar needs a one-time database update (migration 0013).", error: true },
+};
 
 const VIEWS: CalendarViewName[] = ["day", "week", "month"];
 
@@ -56,8 +74,26 @@ export function CalendarView() {
     return { from: gridStart, to: addDays(startOfWeek(endOfMonth(monthStart), weekStartsOn), 6) };
   }, [view, date, weekStart, gridStart, monthStart, weekStartsOn]);
 
-  const { tasks, loading, create, update, remove, reorder } = useTasks({ kind: "range", ...range });
+  const { tasks: allTasks, loading, create, update, remove, reorder, reload } = useTasks({ kind: "range", ...range });
   const actions = { create, update, remove, reorder };
+  const toast = useToast();
+  const google = useGoogleCalendar(() => void reload());
+  const [managing, setManaging] = useState(false);
+  const [sources, setSources] = useSourceFilter();
+  const tasks = allTasks.filter((t) => (t.source === "google" ? sources.google : sources.tudu));
+
+  // Coming back from Google: say how it went, then tidy the address.
+  const googleResult = params.get("google");
+  useEffect(() => {
+    if (!googleResult) return;
+    const r = GOOGLE_RESULTS[googleResult];
+    if (r) toast({ message: r.message, tone: r.error ? "error" : "default" });
+    if (googleResult === "connected") setManaging(true);
+    const sp = new URLSearchParams(params);
+    sp.delete("google");
+    router.replace(`${pathname}${sp.size ? `?${sp}` : ""}`, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [googleResult]);
   const tasksOn = (d: ISODate) => tasks.filter((t) => t.scheduled_date === d);
 
   const dayTasks = tasksOn(date);
@@ -78,7 +114,29 @@ export function CalendarView() {
 
   return (
     <>
-      <PageHeader title="Calendar" />
+      <PageHeader
+        title="Calendar"
+        actions={
+          <div className="flex items-center gap-2">
+            {google.available && !google.loading && !google.connection && (
+              <a
+                href="/api/google/connect"
+                className="hidden h-8 items-center gap-2 rounded-md border border-border-strong px-3 text-secondary font-medium hover:bg-hover sm:inline-flex"
+              >
+                <GoogleMark />
+                Connect Google Calendar
+              </a>
+            )}
+            <CalendarSources
+              filter={sources}
+              onFilterChange={setSources}
+              google={google}
+              onManage={() => setManaging(true)}
+            />
+          </div>
+        }
+      />
+      <GoogleCalendarDialog open={managing} onClose={() => setManaging(false)} google={google} />
       <CalendarHeader
         label={label}
         view={view}
