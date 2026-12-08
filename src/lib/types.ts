@@ -67,3 +67,24 @@ export type Task = {
   /** Position in the list; lower comes first. */
   sort_order: number;
 };
+
+export type WishlistStatus = "active" | "purchased";
+
+export type WishlistItem = {
+  id: string;
+  user_id: string;
+  item_name: string;
+  image_url: string | null;
+  product_url: string | null;
+  /** Comes back from the database as a string (numeric column). */
+  price: number | string | null;
+  /** ISO 4217 code, e.g. "USD". */
+  currency: string;
+  notes: string | null;
+  status: WishlistStatus;
+  /** Set by the database. Never changes. */
+  created_at: string;
+  /** Set by the database when the item is marked as purchased. */
+  purchased_at: string | null;
+  updated_at: string;
+};
