@@ -12,12 +12,19 @@ export function RescheduleDialog({
   today,
   onClose,
   onSave,
+  title,
+  verb = "Move to",
+  allowInbox = true,
 }: {
   open: boolean;
   current: ISODate | null;
   today: ISODate;
   onClose: () => void;
   onSave: (date: ISODate | null) => void;
+  title?: string;
+  /** The save button reads "<verb> <date>". */
+  verb?: string;
+  allowInbox?: boolean;
 }) {
   const [value, setValue] = useState(current ?? today);
 
@@ -37,12 +44,12 @@ export function RescheduleDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={current === null ? "Schedule task" : "Reschedule task"}
+      title={title ?? (current === null ? "Schedule task" : "Reschedule task")}
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" disabled={!valid} onClick={() => valid && onSave(value)}>
-            Move to {valid ? shortDateLabel(value, today) : "date"}
+            {verb} {valid ? shortDateLabel(value, today) : "date"}
           </Button>
         </>
       }
@@ -53,7 +60,7 @@ export function RescheduleDialog({
             {label}
           </Button>
         ))}
-        {current !== null && (
+        {allowInbox && current !== null && (
           <Button size="sm" onClick={() => onSave(null)}>
             Move to Inbox
           </Button>
