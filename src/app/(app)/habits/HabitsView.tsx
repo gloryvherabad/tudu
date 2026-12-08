@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, CalendarPlus, ChevronRight, Ellipsis, Pencil, Plus, Repeat, Tag, Trash2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { CalendarDays, CalendarPlus, ChartNoAxesColumn, ChevronRight, Ellipsis, Pencil, Plus, Repeat, Tag, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -15,10 +16,8 @@ import { useApp } from "@/lib/app-context";
 import { dotPaint } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import type { Category, CategoryColor, Habit } from "@/lib/types";
-import { HabitOverview } from "@/components/habits/HabitOverview";
 import { HabitFormDialog } from "./HabitFormDialog";
 
-const OVERVIEW_KEY = "tudu.habits.overview";
 
 const sortByTitle = (hs: Habit[]) => [...hs].sort((a, b) => a.title.localeCompare(b.title));
 
@@ -124,17 +123,8 @@ export function HabitsView() {
     },
   ].filter((g) => g.category || g.habits.length > 0);
 
-  // The habit shown in the overview under the categories. Remembered on this device.
-  const ordered = groups.flatMap((g) => g.habits);
-  const [overviewId, setOverviewId] = useState<string | null>(null);
-  useEffect(() => setOverviewId(localStorage.getItem(OVERVIEW_KEY)), []);
-  const overviewHabit = ordered.find((h) => h.id === overviewId) ?? ordered[0];
-  const overviewRef = useRef<HTMLElement>(null);
-  const showInOverview = (h: Habit) => {
-    setOverviewId(h.id);
-    localStorage.setItem(OVERVIEW_KEY, h.id);
-    overviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  /** A habit's place on the overview page. */
+  const overviewHref = (h: Habit) => `/habits/overview#habit-${h.id}`;
 
   /** Quick add from a category's "Add habit" row. Returns false when it couldn't be saved. */
   const createHabit = async (title: string, category_id: string | null) => {
@@ -184,6 +174,13 @@ export function HabitsView() {
         title="Habits"
         actions={
           <>
+            <Link
+              href="/habits/overview"
+              className="inline-flex h-8 items-center gap-2 rounded-md border border-border-strong bg-bg px-3 text-secondary font-medium whitespace-nowrap hover:bg-hover"
+            >
+              <ChartNoAxesColumn className="size-4" aria-hidden />
+              <span className="max-sm:sr-only">View overview</span>
+            </Link>
             <Button size="sm" onClick={() => setEditingCategory(null)}>
               <Tag className="size-4" aria-hidden />
               <span className="max-sm:sr-only">New category</span>
@@ -249,14 +246,13 @@ export function HabitsView() {
                 {g.habits.map((h) => (
                   <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
                     <Repeat className="size-4 shrink-0 text-text-secondary" aria-hidden />
-                    <button
-                      type="button"
-                      onClick={() => showInOverview(h)}
-                      title="Show its history below"
-                      className="min-w-0 flex-1 truncate text-left text-body underline-offset-2 hover:underline"
+                    <Link
+                      href={overviewHref(h)}
+                      title="View its history"
+                      className="min-w-0 flex-1 truncate text-body underline-offset-2 hover:underline"
                     >
                       {h.title}
-                    </button>
+                    </Link>
                     <IconButton
                       label="Add to today"
                       icon={<CalendarPlus className="size-4" />}
@@ -266,7 +262,7 @@ export function HabitsView() {
                     <Menu
                       items={[
                         { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addToToday(h) },
-                        { label: "View history", icon: <CalendarDays className="size-4" />, onSelect: () => showInOverview(h) },
+                        { label: "View history", icon: <CalendarDays className="size-4" />, onSelect: () => router.push(overviewHref(h)) },
                         { label: "Edit habit", icon: <Pencil className="size-4" />, onSelect: () => setEditing(h) },
                         { label: "Delete habit", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(h) },
                       ]}
@@ -288,41 +284,6 @@ export function HabitsView() {
             </CategorySection>
           ))}
 
-          {overviewHabit && (
-            <section ref={overviewRef} aria-label="Habit history" className="mt-8 scroll-mt-6 border-t border-border pt-6">
-              <HabitOverview
-                habit={overviewHabit}
-                heading={
-                  <>
-                    <label htmlFor="habit-overview-pick" className="sr-only">
-                      Habit
-                    </label>
-                    <select
-                      id="habit-overview-pick"
-                      value={overviewHabit.id}
-                      onChange={(e) => {
-                        setOverviewId(e.target.value);
-                        localStorage.setItem(OVERVIEW_KEY, e.target.value);
-                      }}
-                      className="-ml-1 min-w-0 max-w-full truncate rounded-md bg-transparent py-0.5 pr-1 pl-1 text-heading hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                    >
-                      {groups
-                        .filter((g) => g.habits.length > 0)
-                        .map((g) => (
-                          <optgroup key={g.id} label={g.name}>
-                            {g.habits.map((h) => (
-                              <option key={h.id} value={h.id}>
-                                {h.title}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))}
-                    </select>
-                  </>
-                }
-              />
-            </section>
-          )}
         </>
       )}
 
@@ -435,8 +396,7 @@ function AddHabit({ onAdd }: { onAdd: (title: string) => Promise<boolean> }) {
 
 /**
  * A category on the Habits page. Collapsed by default: click the heading to
- * keep it open, or hover it with a mouse to peek (it stays open while you
- * type or use a menu inside it).
+ * open or close it.
  */
 function CategorySection({
   id,
@@ -449,43 +409,17 @@ function CategorySection({
   menu?: ReactNode;
   children: ReactNode;
 }) {
-  const [pinned, setPinned] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const open = pinned || hovered || focused;
+  const [open, setOpen] = useState(false);
   const panelId = `habits-${id}-panel`;
 
-  const canHover = () => typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
   return (
-    <section
-      aria-labelledby={`habits-${id}`}
-      className="group/cat mb-1"
-      onMouseEnter={() => {
-        if (!canHover()) return;
-        // A short delay so moving the mouse past a category doesn't open it.
-        timer.current = setTimeout(() => setHovered(true), 200);
-      }}
-      onMouseLeave={() => {
-        if (timer.current) clearTimeout(timer.current);
-        setHovered(false);
-      }}
-      // Keep it open while typing or using a menu inside the habit list.
-      onFocus={(e) => document.getElementById(panelId)?.contains(e.target) && setFocused(true)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
-      }}
-    >
+    <section aria-labelledby={`habits-${id}`} className="group/cat mb-1">
       <div className="flex items-center gap-1">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
-          onClick={() => {
-            setPinned(!open);
-            setHovered(false);
-          }}
+          onClick={() => setOpen(!open)}
           className="flex min-h-touch min-w-0 flex-1 items-center gap-2 rounded-md text-left"
         >
           <ChevronRight
