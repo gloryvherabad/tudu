@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { CalendarPlus, ChevronRight, Ellipsis, Pencil, Plus, Repeat, Tag, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronRight, Ellipsis, Pencil, Plus, Repeat, Tag, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -234,7 +235,12 @@ export function HabitsView() {
                 {g.habits.map((h) => (
                   <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
                     <Repeat className="size-4 shrink-0 text-text-secondary" aria-hidden />
-                    <span className="min-w-0 flex-1 truncate text-body">{h.title}</span>
+                    <Link
+                      href={`/habits/${h.id}`}
+                      className="min-w-0 flex-1 truncate text-body underline-offset-2 hover:underline"
+                    >
+                      {h.title}
+                    </Link>
                     <IconButton
                       label="Add to today"
                       icon={<CalendarPlus className="size-4" />}
@@ -244,6 +250,7 @@ export function HabitsView() {
                     <Menu
                       items={[
                         { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addToToday(h) },
+                        { label: "View history", icon: <CalendarDays className="size-4" />, onSelect: () => router.push(`/habits/${h.id}`) },
                         { label: "Edit habit", icon: <Pencil className="size-4" />, onSelect: () => setEditing(h) },
                         { label: "Delete habit", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(h) },
                       ]}
