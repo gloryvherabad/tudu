@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
-import { CalendarView } from "./CalendarView";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Calendar" };
-
-export default function CalendarPage() {
-  return (
-    <Suspense fallback={<TaskListSkeleton />}>
-      <CalendarView />
-    </Suspense>
-  );
+/** The calendar now lives on the Today page. Old links open its Week view. */
+export default async function CalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(await searchParams)) if (typeof v === "string") sp.set(k, v);
+  if (!sp.has("view")) sp.set("view", "week");
+  if (sp.get("view") === "day") sp.delete("view");
+  redirect(`/today${sp.size ? `?${sp}` : ""}`);
 }

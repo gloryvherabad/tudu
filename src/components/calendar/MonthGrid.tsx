@@ -2,20 +2,21 @@
 
 import { GoogleMark } from "@/components/ui/GoogleMark";
 import { cn } from "@/lib/cn";
-import { fillPaint } from "@/lib/categories";
+import { dotPaint, fillPaint } from "@/lib/categories";
 import { addDays, formatDate, type ISODate } from "@/lib/dates";
 import { formatTimeOfDay } from "@/lib/time";
 import { useApp } from "@/lib/app-context";
 import type { Category, Task } from "@/lib/types";
 
 const MAX_CHIPS = 3;
+const MAX_DOTS = 4;
 
 /** Chip colors: filled with the category color, or neutral when uncategorized. */
 const chipColor = (c: Category | undefined) => (c ? `${fillPaint(c.color).className} text-text` : "bg-active text-text");
 
 /**
- * Full month grid. Each date shows its real tasks as filled chips colored by
- * category (title on phones, time + title from tablet width up).
+ * Full month grid. Each date shows its real tasks colored by category: small
+ * dots on phones, chips with time + title from tablet width up.
  * Selecting a date is handled by the parent, which opens the daily view.
  */
 export function MonthGrid({
@@ -79,7 +80,7 @@ export function MonthGrid({
                 list.length ? `, ${open} open, ${done} done` : ", no tasks"
               }`}
               className={cn(
-                "flex min-h-24 min-w-0 flex-col items-stretch gap-1 overflow-hidden border-r border-b border-border p-0.5 text-left",
+                "flex min-h-16 min-w-0 flex-col items-stretch gap-1 overflow-hidden border-r border-b border-border p-0.5 text-left",
                 "sm:min-h-28 sm:p-1.5",
                 "hover:bg-hover",
                 !inMonth && "bg-surface",
@@ -98,7 +99,24 @@ export function MonthGrid({
               </span>
 
               {list.length > 0 && (
-                <span aria-hidden className="flex min-w-0 flex-col gap-0.5">
+                // Phones: one dot per task, so the date number stays readable.
+                <span aria-hidden className="flex flex-wrap justify-center gap-0.5 sm:hidden">
+                  {list.slice(0, MAX_DOTS).map((t) => {
+                    const c = categoryOf(t);
+                    const dot = c ? dotPaint(c.color) : { className: "bg-text-secondary", style: undefined };
+                    return (
+                      <span
+                        key={t.id}
+                        className={cn("size-1.5 rounded-full", dot.className, t.is_completed && "opacity-40")}
+                        style={dot.style}
+                      />
+                    );
+                  })}
+                  {list.length > MAX_DOTS && <span className="text-[10px] leading-none text-text-secondary">+</span>}
+                </span>
+              )}
+              {list.length > 0 && (
+                <span aria-hidden className="hidden min-w-0 flex-col gap-0.5 sm:flex">
                   {list.slice(0, MAX_CHIPS).map((t) => (
                     <span
                       key={t.id}
@@ -109,10 +127,8 @@ export function MonthGrid({
                       )}
                       style={categoryOf(t) ? fillPaint(categoryOf(t)!.color).style : undefined}
                     >
-                      {t.source === "google" && <GoogleMark className="hidden size-2.5 shrink-0 sm:inline" />}
-                      {t.start_time && (
-                        <span className="hidden shrink-0 sm:inline">{formatTimeOfDay(t.start_time)}</span>
-                      )}
+                      {t.source === "google" && <GoogleMark className="size-2.5 shrink-0" />}
+                      {t.start_time && <span className="shrink-0">{formatTimeOfDay(t.start_time)}</span>}
                       <span className="truncate">{t.title}</span>
                     </span>
                   ))}

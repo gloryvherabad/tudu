@@ -8,13 +8,13 @@ export const dynamic = "force-dynamic";
 /** Starts "Connect Google Calendar": sends the person to Google to allow read-only access. */
 export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
-  const back = (reason: string) => NextResponse.redirect(new URL(`/calendar?google=${reason}`, origin));
+  const back = (reason: string) => NextResponse.redirect(new URL(`/today?view=week&google=${reason}`, origin));
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.redirect(new URL("/login?next=/calendar", origin));
+  if (!user) return NextResponse.redirect(new URL("/login?next=/today", origin));
   if (!isGoogleConfigured()) return back("not-configured");
 
   // Random state, kept in a short-lived cookie, ties Google's answer to this browser.

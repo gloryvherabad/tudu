@@ -29,7 +29,7 @@ export function MonthStrip({
     <div
       role="group"
       aria-label={`Months of ${year}`}
-      className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-8 sm:px-8 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
+      className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
     >
       <span className="flex shrink-0 items-center px-1 text-secondary font-medium text-text-secondary">{year}</span>
       {MONTHS.map((name, i) => {
