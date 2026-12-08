@@ -155,7 +155,7 @@ export function HabitsView() {
       toast({ message: `Couldn't add it to ${date === today ? "today" : "that date"}. Try again.`, tone: "error" });
       return false;
     }
-    const href = date === today ? "/today" : `/calendar?view=day&date=${date}`;
+    const href = date === today ? "/today" : `/today?date=${date}`;
     toast({
       message: `Added "${h.title}" to ${date === today ? "today" : shortDateLabel(date, today)}`,
       action: { label: "View", onClick: () => router.push(href) },

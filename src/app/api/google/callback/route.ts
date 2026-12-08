@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
   const params = request.nextUrl.searchParams;
   const back = (reason: string) => {
-    const res = NextResponse.redirect(new URL(`/calendar?google=${reason}`, origin));
+    const res = NextResponse.redirect(new URL(`/today?view=week&google=${reason}`, origin));
     res.cookies.set(STATE_COOKIE, "", { path: "/api/google", maxAge: 0 });
     return res;
   };
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.redirect(new URL("/login?next=/calendar", origin));
+  if (!user) return NextResponse.redirect(new URL("/login?next=/today", origin));
   if (!isGoogleConfigured()) return back("not-configured");
   if (params.get("error")) return back("cancelled");
 

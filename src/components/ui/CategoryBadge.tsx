@@ -16,7 +16,7 @@ export function CategoryBadge({
   return (
     <span className={cn("inline-flex items-center gap-1.5 text-secondary text-text-secondary", className)}>
       <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dot.className)} style={dot.style} />
-      <span className="truncate">{name}</span>
+      <span className="min-w-0 truncate">{name}</span>
     </span>
   );
 }

@@ -1,39 +1,255 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CircleCheck } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { CalendarNav, ViewSwitch, type CalendarViewName } from "@/components/calendar/CalendarHeader";
+import { CalendarSources, useSourceFilter } from "@/components/calendar/CalendarSources";
+import { GoogleCalendarDialog } from "@/components/calendar/GoogleCalendarDialog";
+import { MonthGrid } from "@/components/calendar/MonthGrid";
+import { MonthStrip } from "@/components/calendar/MonthStrip";
+import { WeekBoard } from "@/components/calendar/WeekBoard";
 import { TaskList } from "@/components/tasks/TaskList";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
+import { GoogleMark } from "@/components/ui/GoogleMark";
+import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
+import {
+  addDays,
+  addMonths,
+  endOfMonth,
+  formatDate,
+  isValidISODate,
+  startOfMonth,
+  startOfWeek,
+  type ISODate,
+} from "@/lib/dates";
+import { useGoogleCalendar } from "@/lib/use-google-calendar";
 import { useTasks } from "@/lib/use-tasks";
 
+/** Messages for ?google=… after connecting. */
+const GOOGLE_RESULTS: Record<string, { message: string; error?: boolean }> = {
+  connected: { message: "Google Calendar connected. Choose which calendars to import." },
+  cancelled: { message: "Google Calendar wasn't connected." },
+  failed: { message: "Couldn't connect Google Calendar. Try again.", error: true },
+  "no-calendar-access": {
+    message: "Google didn't share your calendar. Connect again and allow calendar access.",
+    error: true,
+  },
+  "not-configured": { message: "Google Calendar isn't set up on this site yet.", error: true },
+  "setup-needed": { message: "Google Calendar needs a one-time database update (migration 0013).", error: true },
+};
+
+const VIEWS: CalendarViewName[] = ["day", "week", "month"];
+
+/** "7–13 Dec" (short, for phones). */
+function shortWeekLabel(start: ISODate): string {
+  const end = addDays(start, 6);
+  const from = formatDate(start, start.slice(0, 7) === end.slice(0, 7) ? { day: "numeric" } : { day: "numeric", month: "short" });
+  return `${from}–${formatDate(end, { day: "numeric", month: "short" })}`;
+}
+
+/** "7–13 December 2026", "29 Nov – 5 Dec 2026" or "29 Dec 2026 – 4 Jan 2027". */
+function weekLabel(start: ISODate): string {
+  const end = addDays(start, 6);
+  if (start.slice(0, 7) === end.slice(0, 7)) {
+    return `${formatDate(start, { day: "numeric" })}–${formatDate(end, { day: "numeric", month: "long", year: "numeric" })}`;
+  }
+  const sameYear = start.slice(0, 4) === end.slice(0, 4);
+  const from = formatDate(start, { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
+  return `${from} – ${formatDate(end, { day: "numeric", month: "short", year: "numeric" })}`;
+}
+
+/**
+ * Today and the calendar on one page. Day view (the default) is the plain
+ * Today list; Week and Month add the calendar and its navigation.
+ * The view and date live in the address (?view=week&date=2026-12-08).
+ */
 export function TodayView() {
-  const { today } = useApp();
-  const range = useMemo(() => ({ from: today, to: today }), [today]);
-  const { tasks, loading, create, update, remove, reorder } = useTasks({ kind: "range", ...range });
-  const openCount = tasks.filter((t) => !t.is_completed).length;
+  const { today, profile } = useApp();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const toast = useToast();
+
+  const viewParam = params.get("view");
+  const view: CalendarViewName = VIEWS.includes(viewParam as CalendarViewName) ? (viewParam as CalendarViewName) : "day";
+  const dateParam = params.get("date");
+  const date: ISODate = isValidISODate(dateParam) ? dateParam : today;
+  const weekStartsOn = profile.week_starts_on;
+
+  const go = (next: { view?: CalendarViewName; date?: ISODate }) => {
+    const v = next.view ?? view;
+    const d = next.date ?? date;
+    const sp = new URLSearchParams();
+    if (v !== "day") sp.set("view", v);
+    if (d !== today) sp.set("date", d);
+    router.replace(`${pathname}${sp.size ? `?${sp}` : ""}`, { scroll: false });
+  };
+
+  const weekStart = startOfWeek(date, weekStartsOn);
+  const monthStart = startOfMonth(date);
+  const gridStart = startOfWeek(monthStart, weekStartsOn);
+
+  const range = useMemo(() => {
+    if (view === "day") return { from: date, to: date };
+    if (view === "week") return { from: weekStart, to: addDays(weekStart, 6) };
+    return { from: gridStart, to: addDays(startOfWeek(endOfMonth(monthStart), weekStartsOn), 6) };
+  }, [view, date, weekStart, gridStart, monthStart, weekStartsOn]);
+
+  const { tasks: allTasks, loading, create, update, remove, reorder, reload } = useTasks({ kind: "range", ...range });
+  const actions = { create, update, remove, reorder };
+  // Keeps imported Google events fresh in every view.
+  const google = useGoogleCalendar(() => void reload());
+  const [managing, setManaging] = useState(false);
+  const [sources, setSources] = useSourceFilter();
+  // The source filter is a calendar control, so it only applies to Week and Month.
+  const calendarTasks = allTasks.filter((t) => (t.source === "google" ? sources.google : sources.tudu));
+
+  // Coming back from Google: say how it went, then tidy the address.
+  const googleResult = params.get("google");
+  useEffect(() => {
+    if (!googleResult) return;
+    const r = GOOGLE_RESULTS[googleResult];
+    if (r) toast({ message: r.message, tone: r.error ? "error" : "default" });
+    if (googleResult === "connected") setManaging(true);
+    const sp = new URLSearchParams(params);
+    sp.delete("google");
+    router.replace(`${pathname}${sp.size ? `?${sp}` : ""}`, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [googleResult]);
+
+  const switcher = <ViewSwitch view={view} onChange={(v) => go({ view: v, date: v === "day" ? today : date })} />;
+  const dialog = <GoogleCalendarDialog open={managing} onClose={() => setManaging(false)} google={google} />;
+
+  if (view === "day") {
+    const openCount = allTasks.filter((t) => !t.is_completed).length;
+    const isToday = date === today;
+    return (
+      <>
+        <PageHeader
+          title={
+            isToday ? (
+              "Today"
+            ) : (
+              <>
+                <span className="sm:hidden">{formatDate(date, { weekday: "short", day: "numeric", month: "short" })}</span>
+                <span className="max-sm:hidden">{formatDate(date, { weekday: "long", day: "numeric", month: "long" })}</span>
+              </>
+            )
+          }
+          subtitle={
+            !loading && (
+              <>
+                <CircleCheck className="size-4 shrink-0" aria-hidden />
+                <span className="whitespace-nowrap">
+                  {openCount === 0 && allTasks.length > 0
+                    ? "All done"
+                    : `${openCount} ${openCount === 1 ? "task" : "tasks"}`}
+                </span>
+                {!isToday && (
+                  <>
+                    <span aria-hidden>·</span>
+                    <button
+                      type="button"
+                      onClick={() => go({ date: today })}
+                      className="whitespace-nowrap underline-offset-2 hover:text-text hover:underline"
+                    >
+                      Back to today
+                    </button>
+                  </>
+                )}
+              </>
+            )
+          }
+          actions={switcher}
+        />
+        {dialog}
+        {loading ? (
+          <TaskListSkeleton />
+        ) : (
+          <TaskList
+            addTo={date}
+            tasks={allTasks}
+            actions={actions}
+            emptyText={isToday ? undefined : "Nothing scheduled for this day. Add a task below."}
+          />
+        )}
+      </>
+    );
+  }
+
+  const step = (dir: 1 | -1) => go({ date: view === "week" ? addDays(date, dir * 7) : addMonths(date, dir) });
 
   return (
-    <>
+    <div data-wide>
       <PageHeader
-        title="Today"
-        subtitle={
-          !loading && (
-            <>
-              <CircleCheck className="size-4" aria-hidden />
-              {openCount === 0 && tasks.length > 0
-                ? "All done"
-                : `${openCount} ${openCount === 1 ? "task" : "tasks"}`}
-            </>
-          )
+        title={
+          <>
+            {/* A shorter title on phones so it stays on one line next to the switcher. */}
+            <span className="sm:hidden">
+              {view === "week" ? shortWeekLabel(weekStart) : formatDate(monthStart, { month: "short", year: "numeric" })}
+            </span>
+            <span className="max-sm:hidden">
+              {view === "week" ? weekLabel(weekStart) : formatDate(monthStart, { month: "long", year: "numeric" })}
+            </span>
+          </>
         }
+        actions={switcher}
       />
-      {loading ? (
-        <TaskListSkeleton />
-      ) : (
-        <TaskList addTo={today} tasks={tasks} actions={{ create, update, remove, reorder }} />
+      {dialog}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <CalendarNav
+          unit={view}
+          onPrev={() => step(-1)}
+          onNext={() => step(1)}
+          onToday={() => go({ date: today })}
+          onPrevYear={view === "month" ? () => go({ date: addMonths(date, -12) }) : undefined}
+          onNextYear={view === "month" ? () => go({ date: addMonths(date, 12) }) : undefined}
+        />
+        <div className="flex items-center gap-2">
+          {google.available && !google.loading && !google.connection && (
+            <a
+              href="/api/google/connect"
+              className="hidden h-8 items-center gap-2 rounded-md border border-border-strong px-3 text-secondary font-medium hover:bg-hover sm:inline-flex"
+            >
+              <GoogleMark />
+              Connect Google Calendar
+            </a>
+          )}
+          <CalendarSources filter={sources} onFilterChange={setSources} google={google} onManage={() => setManaging(true)} />
+        </div>
+      </div>
+
+      {view === "week" &&
+        (loading ? (
+          <TaskListSkeleton />
+        ) : (
+          <WeekBoard
+            weekStart={weekStart}
+            today={today}
+            tasks={calendarTasks}
+            actions={actions}
+            onOpenDay={(d) => go({ view: "day", date: d })}
+          />
+        ))}
+
+      {view === "month" && (
+        <>
+          <MonthStrip date={date} today={today} onSelect={(d) => go({ date: d })} />
+          <MonthGrid
+            gridStart={gridStart}
+            month={monthStart.slice(0, 7)}
+            today={today}
+            selected={date}
+            tasks={calendarTasks}
+            // Tapping a date opens that day.
+            onSelect={(d) => go({ view: "day", date: d })}
+          />
+          {loading && <TaskListSkeleton rows={2} />}
+        </>
       )}
-    </>
+    </div>
   );
 }
