@@ -1,19 +1,44 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
-import { HabitOverview } from "@/components/habits/HabitOverview";
+import { ChevronDown, ChevronLeft } from "lucide-react";
+import { CategoryOverview, HabitOverview } from "@/components/habits/HabitOverview";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useApp } from "@/lib/app-context";
 
-/** Every habit's history, one heatmap each, in the same order as the Habits page. */
+type By = "habit" | "category";
+const BY_KEY = "tudu.habits.overviewBy";
+
+/**
+ * Every habit's history, one heatmap each, in the same order as the Habits
+ * page; or one heatmap per category with its habits combined.
+ */
 export function HabitOverviewView() {
   const { categories, habits } = useApp();
-  const ordered = [
-    ...categories.flatMap((c) => habits.filter((h) => h.category_id === c.id)),
-    ...habits.filter((h) => !h.category_id || !categories.some((c) => c.id === h.category_id)),
-  ];
+  const [by, setBy] = useState<By>("habit");
+
+  // Remember the choice on this device. A link to one habit (#habit-…) always shows habits.
+  useEffect(() => {
+    if (location.hash.startsWith("#habit-")) return;
+    if (localStorage.getItem(BY_KEY) === "category") setBy("category");
+  }, []);
+  const choose = (next: By) => {
+    setBy(next);
+    localStorage.setItem(BY_KEY, next);
+  };
+
+  const groups = [
+    ...categories.map((c) => ({ id: c.id, category: c, name: c.name, habits: habits.filter((h) => h.category_id === c.id) })),
+    {
+      id: "none",
+      category: undefined,
+      name: "Uncategorized",
+      habits: habits.filter((h) => !h.category_id || !categories.some((c) => c.id === h.category_id)),
+    },
+  ].filter((g) => g.habits.length > 0);
+  const ordered = groups.flatMap((g) => g.habits);
 
   return (
     <>
@@ -21,10 +46,30 @@ export function HabitOverviewView() {
         <ChevronLeft className="size-4" aria-hidden />
         Habits
       </Link>
-      <PageHeader title="Habit Overview" />
+      <PageHeader
+        title="Habit Overview"
+        actions={
+          ordered.length > 0 && (
+            <label className="flex items-center gap-2 text-secondary text-text-secondary">
+              <span className="max-sm:sr-only">View by</span>
+              <span className="relative">
+                <select
+                  value={by}
+                  onChange={(e) => choose(e.target.value as By)}
+                  className="h-9 appearance-none rounded-md border border-border-strong bg-bg pr-8 pl-3 text-secondary font-medium text-text hover:bg-hover focus:border-primary focus:outline-none"
+                >
+                  <option value="habit">Habit</option>
+                  <option value="category">Category</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2" aria-hidden />
+              </span>
+            </label>
+          )
+        }
+      />
       {ordered.length === 0 ? (
         <EmptyState title="No habits yet" description="Add a habit on the Habits page to see its history here." />
-      ) : (
+      ) : by === "habit" ? (
         ordered.map((h) => (
           <section
             key={h.id}
@@ -33,6 +78,21 @@ export function HabitOverviewView() {
             className="scroll-mt-6 border-b border-border py-6 first:pt-0 last:border-b-0"
           >
             <HabitOverview habit={h} heading={<h2 className="min-w-0 truncate text-subheading">{h.title}</h2>} />
+          </section>
+        ))
+      ) : (
+        groups.map((g) => (
+          <section key={g.id} aria-label={g.name} className="border-b border-border py-6 first:pt-0 last:border-b-0">
+            <CategoryOverview
+              category={g.category}
+              habits={g.habits}
+              heading={
+                <div className="min-w-0">
+                  <h2 className="truncate text-subheading">{g.name}</h2>
+                  <p className="truncate text-secondary text-text-secondary">{g.habits.map((h) => h.title).join(", ")}</p>
+                </div>
+              }
+            />
           </section>
         ))
       )}

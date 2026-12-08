@@ -158,6 +158,10 @@
   .habit-missed {
     background-color: var(--missed);
   }
+  /* Some, not all, habits of a category done that day. */
+  .habit-partial {
+    background-color: color-mix(in oklab, var(--done) 45%, var(--color-bg));
+  }
   .habit-future {
     box-shadow: inset 0 0 0 1px var(--color-border);
   }

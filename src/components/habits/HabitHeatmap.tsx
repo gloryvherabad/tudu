@@ -3,13 +3,18 @@
 import { cn } from "@/lib/cn";
 import { addDays, dayOfWeek, endOfMonth, formatDate, type ISODate } from "@/lib/dates";
 
+export type DayLevel = "done" | "partial" | "none";
+
 type Props = {
   /** First day of the month, "YYYY-MM-01". */
   month: ISODate;
   today: ISODate;
   weekStartsOn: 0 | 1;
-  done: Set<ISODate>;
-  onToggle: (date: ISODate) => void;
+  levelOf: (date: ISODate) => DayLevel;
+  /** Leave out for a read-only heatmap. */
+  onToggle?: (date: ISODate) => void;
+  /** Extra words for a day's label, e.g. "2 of 3 habits". */
+  describe?: (date: ISODate) => string | undefined;
 };
 
 /** Days of a month, with empty slots before the 1st so weekdays line up in columns. */
@@ -24,34 +29,48 @@ function cells(month: ISODate, weekStartsOn: 0 | 1): Array<ISODate | null> {
 function Day({
   date,
   today,
-  done,
+  level,
   onToggle,
+  detail,
   className,
   children,
 }: {
   date: ISODate;
   today: ISODate;
-  done: boolean;
-  onToggle: (date: ISODate) => void;
+  level: DayLevel;
+  onToggle?: (date: ISODate) => void;
+  detail?: string;
   className: string;
   children?: React.ReactNode;
 }) {
   const future = date > today;
   const label = formatDate(date, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const state = future ? "upcoming" : detail ?? (level === "done" ? "done" : level === "partial" ? "partly done" : "not done");
+  const classes = cn(
+    "flex items-center justify-center transition-colors duration-150 ease-out",
+    future ? "habit-future" : level === "done" ? "habit-done" : level === "partial" ? "habit-partial" : "habit-missed",
+    date === today && "outline outline-1 outline-offset-1 outline-text-secondary",
+    className,
+  );
+  const title = detail && !future ? `${label}: ${detail}` : label;
+
+  // Read-only (category view): a plain cell with its label.
+  if (!onToggle) {
+    return (
+      <span role="img" aria-label={`${label}: ${state}`} title={title} className={classes}>
+        {children}
+      </span>
+    );
+  }
   return (
     <button
       type="button"
       disabled={future}
-      aria-pressed={future ? undefined : done}
-      aria-label={`${label}: ${future ? "upcoming" : done ? "done" : "not done"}`}
-      title={label}
+      aria-pressed={future ? undefined : level === "done"}
+      aria-label={`${label}: ${state}`}
+      title={title}
       onClick={() => onToggle(date)}
-      className={cn(
-        "flex items-center justify-center transition-colors duration-150 ease-out",
-        future ? "habit-future cursor-default" : done ? "habit-done" : "habit-missed hover:brightness-95",
-        date === today && "outline outline-1 outline-offset-1 outline-text-secondary",
-        className,
-      )}
+      className={cn(classes, future ? "cursor-default" : level !== "done" && "hover:brightness-95")}
     >
       {children}
     </button>
@@ -59,7 +78,7 @@ function Day({
 }
 
 /** One month as a small grid of rounded squares, with its name beside it (year view). */
-export function MonthHeatmap({ month, today, weekStartsOn, done, onToggle, onOpen }: Props & { onOpen: () => void }) {
+export function MonthHeatmap({ month, today, weekStartsOn, levelOf, onToggle, describe, onOpen }: Props & { onOpen: () => void }) {
   return (
     <div className="flex items-start gap-2">
       <button
@@ -73,7 +92,7 @@ export function MonthHeatmap({ month, today, weekStartsOn, done, onToggle, onOpe
       <div role="group" aria-label={formatDate(month, { month: "long", year: "numeric" })} className="grid grid-cols-7 gap-1">
         {cells(month, weekStartsOn).map((d, i) =>
           d ? (
-            <Day key={d} date={d} today={today} done={done.has(d)} onToggle={onToggle} className="size-3.5 rounded-[4px]" />
+            <Day key={d} date={d} today={today} level={levelOf(d)} onToggle={onToggle} detail={describe?.(d)} className="size-3.5 rounded-[4px]" />
           ) : (
             <span key={`pad-${i}`} className="size-3.5" aria-hidden />
           ),
@@ -84,7 +103,7 @@ export function MonthHeatmap({ month, today, weekStartsOn, done, onToggle, onOpe
 }
 
 /** One month, larger, with weekday initials and day numbers (month view). */
-export function MonthHeatmapLarge({ month, today, weekStartsOn, done, onToggle }: Props) {
+export function MonthHeatmapLarge({ month, today, weekStartsOn, levelOf, onToggle, describe }: Props) {
   const weekdays = Array.from({ length: 7 }, (_, i) =>
     // 4 Jan 1970 was a Sunday.
     formatDate(addDays("1970-01-04", (i + weekStartsOn) % 7), { weekday: "narrow" }),
@@ -102,11 +121,12 @@ export function MonthHeatmapLarge({ month, today, weekStartsOn, done, onToggle }
             key={d}
             date={d}
             today={today}
-            done={done.has(d)}
+            level={levelOf(d)}
             onToggle={onToggle}
+            detail={describe?.(d)}
             className={cn(
               "size-10 rounded-lg text-secondary tabular-nums sm:size-11",
-              !done.has(d) && "text-text-secondary",
+              levelOf(d) === "none" && "text-text-secondary",
               d > today && "text-text-disabled",
             )}
           >

@@ -180,12 +180,24 @@ export function TodayView() {
     );
   }
 
+  const thisWeek = startOfWeek(today, weekStartsOn);
+  const relativeWeek =
+    weekStart === thisWeek
+      ? "This week"
+      : weekStart === addDays(thisWeek, 7)
+        ? "Next week"
+        : weekStart === addDays(thisWeek, -7)
+          ? "Last week"
+          : null;
   const step = (dir: 1 | -1) => go({ date: view === "week" ? addDays(date, dir * 7) : addMonths(date, dir) });
 
   return (
     <div data-wide>
       <PageHeader
         title={
+          view === "week" && relativeWeek ? (
+            relativeWeek
+          ) : (
           <>
             {/* A shorter title on phones so it stays on one line next to the switcher. */}
             <span className="sm:hidden">
@@ -195,6 +207,7 @@ export function TodayView() {
               {view === "week" ? weekLabel(weekStart) : formatDate(monthStart, { month: "long", year: "numeric" })}
             </span>
           </>
+          )
         }
         actions={switcher}
       />

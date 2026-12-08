@@ -7,9 +7,77 @@ import type { ISODate } from "./dates";
 import type { Habit } from "./types";
 
 type Row = { id: string; scheduled_date: ISODate; is_completed: boolean };
+type Supabase = ReturnType<typeof useApp>["supabase"];
 
 /** Escape characters that have a special meaning in ILIKE patterns. */
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/**
+ * A habit's tasks between two dates: those added from the habit, and those
+ * typed by hand with its name. null when they couldn't be loaded.
+ */
+async function fetchHabitRows(supabase: Supabase, habit: Habit, from: ISODate, to: ISODate): Promise<Row[] | null> {
+  const base = () =>
+    supabase
+      .from("tasks")
+      .select("id, scheduled_date, is_completed")
+      .is("deleted_at", null)
+      .gte("scheduled_date", from)
+      .lte("scheduled_date", to);
+  const [linked, sameName] = await Promise.all([
+    base().eq("habit_id", habit.id),
+    base().is("habit_id", null).ilike("title", escapeLike(habit.title.trim())),
+  ]);
+  // 42703: no habit_id column yet (before migration 0009): match by name only.
+  const noLink = linked.error?.code === "42703";
+  const byName = noLink ? await base().ilike("title", escapeLike(habit.title.trim())) : sameName;
+  if ((linked.error && !noLink) || byName.error) return null;
+  const all = [...((noLink ? [] : linked.data) ?? []), ...(byName.data ?? [])] as Row[];
+  return [...new Map(all.map((r) => [r.id, r])).values()];
+}
+
+/**
+ * How many of a group's habits were done on each day between two dates
+ * (read-only; used for a category's heatmap).
+ */
+export function useHabitsHistory(habits: Habit[], from: ISODate, to: ISODate) {
+  const { supabase } = useApp();
+  const toast = useToast();
+  const [counts, setCounts] = useState(new Map<ISODate, number>());
+  const [loading, setLoading] = useState(true);
+  const key = habits.map((h) => `${h.id}:${h.title}`).join("|");
+
+  const load = useCallback(async () => {
+    const results = await Promise.all(habits.map((h) => fetchHabitRows(supabase, h, from, to)));
+    setLoading(false);
+    if (results.some((r) => r === null)) {
+      toast({ message: "Couldn't load the habit history. Try refreshing.", tone: "error" });
+      return;
+    }
+    const next = new Map<ISODate, number>();
+    for (const rows of results as Row[][]) {
+      // Each habit counts once per day, however many of its tasks were done.
+      for (const d of new Set(rows.filter((r) => r.is_completed).map((r) => r.scheduled_date))) {
+        next.set(d, (next.get(d) ?? 0) + 1);
+      }
+    }
+    setCounts(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supabase, toast, key, from, to]);
+
+  useEffect(() => {
+    setLoading(true);
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === "visible" && void load();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [load]);
+
+  return { counts, loading };
+}
 
 /**
  * A habit's completions between two dates, read from its tasks: a day is done
@@ -26,30 +94,13 @@ export function useHabitHistory(habit: Habit | undefined, from: ISODate, to: ISO
 
   const load = useCallback(async () => {
     if (!habit) return;
-    const base = () =>
-      supabase
-        .from("tasks")
-        .select("id, scheduled_date, is_completed")
-        .is("deleted_at", null)
-        .gte("scheduled_date", from)
-        .lte("scheduled_date", to);
-    const [linked, sameName] = await Promise.all([
-      base().eq("habit_id", habit.id),
-      // Tasks typed by hand with the habit's name count too.
-      base().is("habit_id", null).ilike("title", escapeLike(habit.title.trim())),
-    ]);
-    // 42703: no habit_id column yet (before migration 0009): match by name only.
-    const noLink = linked.error?.code === "42703";
-    const byName = noLink
-      ? await base().ilike("title", escapeLike(habit.title.trim()))
-      : sameName;
+    const rows = await fetchHabitRows(supabase, habit, from, to);
     setLoading(false);
-    if ((linked.error && !noLink) || byName.error) {
+    if (!rows) {
       toast({ message: "Couldn't load this habit's history. Try refreshing.", tone: "error" });
       return;
     }
-    const all = [...((noLink ? [] : linked.data) ?? []), ...(byName.data ?? [])] as Row[];
-    setRows([...new Map(all.map((r) => [r.id, r])).values()]);
+    setRows(rows);
   }, [supabase, toast, habit, from, to]);
 
   useEffect(() => {
