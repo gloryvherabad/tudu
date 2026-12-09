@@ -17,12 +17,12 @@ const BY_KEY = "tudu.habits.overviewBy";
  */
 export function HabitOverviewView() {
   const { categories, habits } = useApp();
-  const [by, setBy] = useState<By>("habit");
+  // Category view by default.
+  const [by, setBy] = useState<By>("category");
 
   // Remember the choice on this device. A link to one habit (#habit-…) always shows habits.
   useEffect(() => {
-    if (location.hash.startsWith("#habit-")) return;
-    if (localStorage.getItem(BY_KEY) === "category") setBy("category");
+    if (location.hash.startsWith("#habit-") || localStorage.getItem(BY_KEY) === "habit") setBy("habit");
   }, []);
   const choose = (next: By) => {
     setBy(next);
