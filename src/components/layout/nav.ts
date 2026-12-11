@@ -1,10 +1,10 @@
-import { CalendarCheck, Gift, Inbox, Repeat, Search, Settings, StickyNote, Trophy, type LucideIcon } from "lucide-react";
+import { Calendar, Gift, Inbox, Repeat, Search, Settings, StickyNote, Trophy, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; mobile: boolean };
 
 export const NAV_ITEMS: NavItem[] = [
   // Today also holds the Week and Month calendar views.
-  { href: "/today", label: "Today", icon: CalendarCheck, mobile: true },
+  { href: "/today", label: "Today", icon: Calendar, mobile: true },
   { href: "/inbox", label: "Inbox", icon: Inbox, mobile: true },
   { href: "/projects", label: "Goals", icon: Trophy, mobile: true },
   { href: "/habits", label: "Habits", icon: Repeat, mobile: true },
