@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, CalendarPlus, Ellipsis, History, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, Ellipsis, History, Pencil, Plus, StickyNote, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
@@ -244,7 +244,7 @@ export function ListsView() {
         </p>
       ) : items.length === 0 ? (
         <EmptyState
-          icon={<ListChecks className="size-8" />}
+          icon={<StickyNote className="size-8" />}
           title="No tasks yet"
           description="Save tasks you do now and then, like “Deep clean the fridge”. Add one to today in a tap and see when you last did it."
           action={
