@@ -208,9 +208,9 @@ export function TodayView() {
         actions={switcher}
       />
       {dialog}
-      {/* The month title is its own date picker. On wide screens the week has arrows beside the day headings. */}
+      {/* The month title is its own date picker. The week has prev and next arrows above the board. */}
       {view === "week" && (
-        <div className="mb-4 lg:hidden">
+        <div className="mb-4">
           <CalendarNav unit="week" onPrev={() => step(-1)} onNext={() => step(1)} onToday={() => go({ date: today })} />
         </div>
       )}
