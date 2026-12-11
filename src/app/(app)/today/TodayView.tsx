@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { MonthPicker } from "@/components/calendar/MonthPicker";
-import { CalendarNav, ViewSwitch, type CalendarViewName } from "@/components/calendar/CalendarHeader";
+import { ViewSwitch, type CalendarViewName } from "@/components/calendar/CalendarHeader";
 import { useSourceFilter } from "@/components/calendar/CalendarSources";
 import { GoogleCalendarDialog } from "@/components/calendar/GoogleCalendarDialog";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
@@ -195,26 +196,29 @@ export function TodayView() {
           view === "month" ? (
             // The month title opens a drop-down calendar to jump to any date.
             <MonthPicker date={date} today={today} onSelect={(d) => go({ date: d })} />
-          ) : relativeWeek ? (
-            relativeWeek
           ) : (
-            <>
-              {/* A shorter title on phones so it stays on one line next to the switcher. */}
-              <span className="sm:hidden">{shortWeekLabel(weekStart)}</span>
-              <span className="max-sm:hidden">{weekLabel(weekStart)}</span>
-            </>
+            <span className="inline-flex items-center gap-1">
+              <button type="button" onClick={() => step(-1)} aria-label="Previous week" className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
+                <ChevronLeft className="size-5" aria-hidden />
+              </button>
+              <span>
+                {relativeWeek ?? (
+                  <>
+                    {/* A shorter title on phones so it stays on one line next to the switcher. */}
+                    <span className="sm:hidden">{shortWeekLabel(weekStart)}</span>
+                    <span className="max-sm:hidden">{weekLabel(weekStart)}</span>
+                  </>
+                )}
+              </span>
+              <button type="button" onClick={() => step(1)} aria-label="Next week" className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
+                <ChevronRight className="size-5" aria-hidden />
+              </button>
+            </span>
           )
         }
         actions={switcher}
       />
       {dialog}
-      {/* The month title is its own date picker. The week has prev and next arrows above the board. */}
-      {view === "week" && (
-        <div className="mb-4">
-          <CalendarNav unit="week" onPrev={() => step(-1)} onNext={() => step(1)} onToday={() => go({ date: today })} />
-        </div>
-      )}
-
       {view === "week" &&
         (loading ? (
           <TaskListSkeleton />
