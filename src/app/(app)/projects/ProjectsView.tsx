@@ -143,7 +143,7 @@ export function ProjectsView() {
           }
         />
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {projects.map((p) => {
             const c = counts[p.id] ?? { open: 0, done: 0 };
             const total = c.open + c.done;
@@ -153,7 +153,7 @@ export function ProjectsView() {
               <li key={p.id} className="relative">
                 <Link
                   href={`/projects/${p.id}`}
-                  className="flex gap-3 rounded-lg border border-border p-3 hover:bg-hover"
+                  className="flex h-full gap-3 rounded-lg border border-border p-3 hover:bg-hover"
                 >
                   <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-md bg-hover text-text-secondary">
                     {p.image_url ? (
