@@ -176,21 +176,22 @@ export function ProjectsView() {
                       <span className="truncate">Created {formatShort(dateIn(p.created_at, profile.timezone))}</span>
                     )}
                   </p>
-                  <div
-                    role="progressbar"
-                    aria-label={`${p.name} progress`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={pct}
-                    className="mt-3 h-1.5 overflow-hidden rounded-full bg-hover"
-                  >
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                  <div className="mt-3 flex items-center gap-2">
+                    <div
+                      role="progressbar"
+                      aria-label={`${p.name} progress`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={pct}
+                      className="h-2 flex-1 overflow-hidden rounded-full bg-hover"
+                    >
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                    </div>
+                    <span className="w-9 shrink-0 text-right text-secondary text-text-secondary">{pct}%</span>
                   </div>
-                  <div className="mt-3 grid grid-cols-3 gap-2">
-                    <Stat label="Open" value={c.open} />
-                    <Stat label="Done" value={c.done} />
-                    <Stat label="Progress" value={`${pct}%`} />
-                  </div>
+                  <p className="mt-2 text-secondary text-text-secondary">
+                    {c.open} open · {c.done} done
+                  </p>
                   <span className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary text-secondary font-medium text-on-primary">
                     Open
                   </span>
@@ -234,15 +235,5 @@ export function ProjectsView() {
       />
       <ProjectFormDialog open={creating} project={null} onClose={() => setCreating(false)} onSave={create} />
     </>
-  );
-}
-
-/** A small number tile on a project card. */
-function Stat({ label, value }: { label: string; value: number | string }) {
-  return (
-    <div className="rounded-lg bg-surface px-2 py-2 text-center">
-      <p className="text-label text-text-secondary">{label}</p>
-      <p className="text-body font-semibold">{value}</p>
-    </div>
   );
 }
