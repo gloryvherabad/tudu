@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Ellipsis, FolderKanban, ImageOff, Pencil, Plus } from "lucide-react";
+import { CalendarDays, Ellipsis, ImageOff, Pencil, Plus, Trophy } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
 import { Button } from "@/components/ui/Button";
@@ -133,7 +133,7 @@ export function ProjectsView() {
         </p>
       ) : projects.length === 0 ? (
         <EmptyState
-          icon={<FolderKanban className="size-8" />}
+          icon={<Trophy className="size-8" />}
           title="No goals yet"
           description="Create a goal, then add its tasks. Each task records when you created it and when you completed it."
           action={
@@ -160,7 +160,7 @@ export function ProjectsView() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.image_url} alt="" className="size-full object-cover" />
                     ) : (
-                      <FolderKanban className="size-8" aria-hidden />
+                      <Trophy className="size-8" aria-hidden />
                     )}
                   </div>
                   <h2 className="mt-4 truncate text-subheading">{p.name}</h2>
