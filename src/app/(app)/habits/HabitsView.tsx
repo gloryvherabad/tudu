@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, CalendarPlus, ChartNoAxesColumn, Ellipsis, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
@@ -175,6 +175,37 @@ export function HabitsView() {
     return true;
   };
 
+  /** Adds the habit to today already completed. If today already has a task from it, completes that one. */
+  const doneToday = async (h: Habit) => {
+    const { data: existing, error: lookupError } = await supabase
+      .from("tasks")
+      .select("id, is_completed")
+      .eq("habit_id", h.id)
+      .eq("scheduled_date", today)
+      .is("deleted_at", null);
+    // 42703: no habit_id column yet (before migration 0009): nothing to look up.
+    const rows = lookupError ? [] : ((existing ?? []) as Array<{ id: string; is_completed: boolean }>);
+    if (rows.some((r) => r.is_completed)) {
+      toast({ message: `"${h.title}" is already done today` });
+      return;
+    }
+    let error: { code?: string } | null = null;
+    if (rows.length > 0) {
+      ({ error } = await supabase.from("tasks").update({ is_completed: true }).eq("id", rows[0].id));
+    } else {
+      const categoryId = h.category_id && categories.some((c) => c.id === h.category_id) ? h.category_id : null;
+      const row = { title: h.title, scheduled_date: today, category_id: categoryId, is_completed: true };
+      ({ error } = await supabase.from("tasks").insert({ ...row, habit_id: h.id }));
+      // Before migration 0009 there's no habit_id column: add the task without the link.
+      if (error?.code === "PGRST204") ({ error } = await supabase.from("tasks").insert(row));
+    }
+    if (error) {
+      toast({ message: "Couldn't mark it done. Try again.", tone: "error" });
+      return;
+    }
+    toast({ message: `Done today: "${h.title}"`, action: { label: "View", onClick: () => router.push("/today") } });
+  };
+
   const deleteHabit = async () => {
     if (!deleting) return;
     setDeleteBusy(true);
@@ -209,6 +240,12 @@ export function HabitsView() {
               {h.title}
             </Link>
             <IconButton
+              label="Done today"
+              icon={<CircleCheck className="size-4" />}
+              onClick={() => void doneToday(h)}
+              className="pointer-fine:opacity-0 pointer-fine:group-hover/habit:opacity-100 pointer-fine:focus-visible:opacity-100"
+            />
+            <IconButton
               label="Add on a date"
               icon={<CalendarPlus className="size-4" />}
               onClick={() => setScheduling(h)}
@@ -216,6 +253,7 @@ export function HabitsView() {
             />
             <Menu
               items={[
+                { label: "Done today", icon: <CircleCheck className="size-4" />, onSelect: () => void doneToday(h) },
                 { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(h, today) },
                 { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(h) },
                 { label: "View history", icon: <ChartNoAxesColumn className="size-4" />, onSelect: () => router.push(overviewHref(h)) },
