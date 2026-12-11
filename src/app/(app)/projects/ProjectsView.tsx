@@ -193,17 +193,17 @@ export function ProjectsView() {
                     {total} {total === 1 ? "task" : "tasks"} · {c.done} done
                   </p>
                 </Link>
-                <div className="absolute right-5 top-5 flex items-center gap-1">
-                  {left && (
-                    <span
-                      className={cn(
-                        "pointer-events-none rounded-full px-2.5 py-1 text-label font-medium text-white",
-                        left.overdue ? "bg-error" : "bg-black/50",
-                      )}
-                    >
-                      {left.text}
-                    </span>
-                  )}
+                {left && (
+                  <span
+                    className={cn(
+                      "pointer-events-none absolute left-5 top-5 rounded-full bg-white px-3 py-1 text-secondary font-medium shadow-sm",
+                      left.overdue ? "text-error" : "text-text",
+                    )}
+                  >
+                    {left.text}
+                  </span>
+                )}
+                <div className="absolute right-5 top-5">
                   <Menu
                     items={[
                       { label: "Edit goal", icon: <Pencil className="size-4" />, onSelect: () => setEditing(p) },
