@@ -1,18 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CircleCheck } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { CalendarNav, ViewSwitch, type CalendarViewName } from "@/components/calendar/CalendarHeader";
-import { CalendarSources, useSourceFilter } from "@/components/calendar/CalendarSources";
+import { useSourceFilter } from "@/components/calendar/CalendarSources";
 import { GoogleCalendarDialog } from "@/components/calendar/GoogleCalendarDialog";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
-import { MonthStrip } from "@/components/calendar/MonthStrip";
+import { MonthPicker } from "@/components/calendar/MonthPicker";
 import { WeekBoard } from "@/components/calendar/WeekBoard";
 import { TaskList } from "@/components/tasks/TaskList";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
-import { GoogleMark } from "@/components/ui/GoogleMark";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import {
@@ -103,7 +101,7 @@ export function TodayView() {
   // Keeps imported Google events fresh in every view.
   const google = useGoogleCalendar(() => void reload());
   const [managing, setManaging] = useState(false);
-  const [sources, setSources] = useSourceFilter();
+  const [sources] = useSourceFilter();
   // The source filter is a calendar control, so it only applies to Week and Month.
   const calendarTasks = allTasks.filter((t) => (t.source === "google" ? sources.google : sources.tudu));
 
@@ -127,7 +125,7 @@ export function TodayView() {
     const openCount = allTasks.filter((t) => !t.is_completed).length;
     const isToday = date === today;
     return (
-      <>
+      <div data-wide>
         <PageHeader
           title={
             isToday ? (
@@ -142,7 +140,6 @@ export function TodayView() {
           subtitle={
             !loading && (
               <>
-                <CircleCheck className="size-4 shrink-0" aria-hidden />
                 <span className="whitespace-nowrap">
                   {openCount === 0 && allTasks.length > 0
                     ? "All done"
@@ -176,7 +173,7 @@ export function TodayView() {
             emptyText={isToday ? undefined : "Nothing scheduled for this day. Add a task below."}
           />
         )}
-      </>
+      </div>
     );
   }
 
@@ -221,18 +218,6 @@ export function TodayView() {
           onPrevYear={view === "month" ? () => go({ date: addMonths(date, -12) }) : undefined}
           onNextYear={view === "month" ? () => go({ date: addMonths(date, 12) }) : undefined}
         />
-        <div className="flex items-center gap-2">
-          {google.available && !google.loading && !google.connection && (
-            <a
-              href="/api/google/connect"
-              className="hidden h-8 items-center gap-2 rounded-md border border-border-strong px-3 text-secondary font-medium hover:bg-hover sm:inline-flex"
-            >
-              <GoogleMark />
-              Connect Google Calendar
-            </a>
-          )}
-          <CalendarSources filter={sources} onFilterChange={setSources} google={google} onManage={() => setManaging(true)} />
-        </div>
       </div>
 
       {view === "week" &&
@@ -245,12 +230,14 @@ export function TodayView() {
             tasks={calendarTasks}
             actions={actions}
             onOpenDay={(d) => go({ view: "day", date: d })}
+            onPrev={() => step(-1)}
+            onNext={() => step(1)}
           />
         ))}
 
       {view === "month" && (
         <>
-          <MonthStrip date={date} today={today} onSelect={(d) => go({ date: d })} />
+          <MonthPicker date={date} today={today} onSelect={(d) => go({ date: d })} />
           <MonthGrid
             gridStart={gridStart}
             month={monthStart.slice(0, 7)}

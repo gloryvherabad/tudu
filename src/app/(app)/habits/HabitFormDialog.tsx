@@ -2,27 +2,33 @@
 
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ColorPicker } from "@/components/ui/ColorPicker";
 import { Dialog } from "@/components/ui/Dialog";
 import { ADD_CATEGORY, NewCategoryDialog } from "@/components/categories/NewCategoryDialog";
-import type { Category, Habit } from "@/lib/types";
+import type { Category, CategoryColor, Habit } from "@/lib/types";
 
-/** Create a habit, or edit an existing one. */
+/** Create a habit (name, color, optional group), or edit an existing one. */
 export function HabitFormDialog({
   open,
   habit,
   categories,
+  defaultCategoryId = null,
   onClose,
   onSave,
 }: {
   open: boolean;
   /** null = create a new habit */
   habit: Habit | null;
+  /** Groups to pick from. */
   categories: Category[];
+  /** Group preselected for a new habit, e.g. the tab it was created from. */
+  defaultCategoryId?: string | null;
   onClose: () => void;
   /** Returns an error message to show, or null on success. */
-  onSave: (title: string, categoryId: string | null) => Promise<string | null>;
+  onSave: (title: string, color: CategoryColor | null, categoryId: string | null) => Promise<string | null>;
 }) {
   const [title, setTitle] = useState("");
+  const [color, setColor] = useState<CategoryColor | null>("blue");
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -34,8 +40,12 @@ export function HabitFormDialog({
   useEffect(() => {
     if (!open) return;
     setTitle(habit?.title ?? "");
-    setCategoryId(habit?.category_id ?? null);
+    // New habits start on blue; existing ones keep their color (or none).
+    setColor(habit ? (habit.color ?? null) : "blue");
+    setCategoryId(habit ? habit.category_id : defaultCategoryId);
     setError(null);
+    // Only reset when the dialog opens, not when the default changes underneath it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, habit]);
 
   const save = async () => {
@@ -45,7 +55,7 @@ export function HabitFormDialog({
       return;
     }
     setSaving(true);
-    const err = await onSave(trimmed, categoryId);
+    const err = await onSave(trimmed, color, categoryId);
     setSaving(false);
     if (err) setError(err);
   };
@@ -93,8 +103,10 @@ export function HabitFormDialog({
             </p>
           )}
 
+          <ColorPicker value={color} onChange={setColor} className="mt-4" />
+
           <label htmlFor={categoryFieldId} className="mt-4 block text-label text-text-secondary">
-            Category
+            Group <span className="font-normal">(optional)</span>
           </label>
           <select
             id={categoryFieldId}
@@ -105,13 +117,13 @@ export function HabitFormDialog({
             }}
             className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none"
           >
-            <option value="">No category</option>
+            <option value="">No group</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-            <option value={ADD_CATEGORY}>+ Add category</option>
+            <option value={ADD_CATEGORY}>+ Add group</option>
           </select>
         </form>
       </Dialog>
@@ -119,6 +131,7 @@ export function HabitFormDialog({
         open={addingCategory}
         onClose={() => setAddingCategory(false)}
         onCreated={(c) => setCategoryId(c.id)}
+        noun="group"
       />
     </>
   );
