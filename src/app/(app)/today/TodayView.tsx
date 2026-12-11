@@ -4,14 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { CalendarNav, ViewSwitch, type CalendarViewName } from "@/components/calendar/CalendarHeader";
-import { CalendarSources, useSourceFilter } from "@/components/calendar/CalendarSources";
+import { useSourceFilter } from "@/components/calendar/CalendarSources";
 import { GoogleCalendarDialog } from "@/components/calendar/GoogleCalendarDialog";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
 import { MonthStrip } from "@/components/calendar/MonthStrip";
 import { WeekBoard } from "@/components/calendar/WeekBoard";
 import { TaskList } from "@/components/tasks/TaskList";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
-import { GoogleMark } from "@/components/ui/GoogleMark";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import {
@@ -102,7 +101,7 @@ export function TodayView() {
   // Keeps imported Google events fresh in every view.
   const google = useGoogleCalendar(() => void reload());
   const [managing, setManaging] = useState(false);
-  const [sources, setSources] = useSourceFilter();
+  const [sources] = useSourceFilter();
   // The source filter is a calendar control, so it only applies to Week and Month.
   const calendarTasks = allTasks.filter((t) => (t.source === "google" ? sources.google : sources.tudu));
 
@@ -219,18 +218,6 @@ export function TodayView() {
           onPrevYear={view === "month" ? () => go({ date: addMonths(date, -12) }) : undefined}
           onNextYear={view === "month" ? () => go({ date: addMonths(date, 12) }) : undefined}
         />
-        <div className="flex items-center gap-2">
-          {google.available && !google.loading && !google.connection && (
-            <a
-              href="/api/google/connect"
-              className="hidden h-8 items-center gap-2 rounded-md border border-border-strong px-3 text-secondary font-medium hover:bg-hover sm:inline-flex"
-            >
-              <GoogleMark />
-              Connect Google Calendar
-            </a>
-          )}
-          <CalendarSources filter={sources} onFilterChange={setSources} google={google} onManage={() => setManaging(true)} />
-        </div>
       </div>
 
       {view === "week" &&
