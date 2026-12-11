@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { CalendarDays, CalendarPlus, ChartNoAxesColumn, Ellipsis, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
 import { Menu } from "@/components/ui/Menu";
+import { PillTabs, panelId, tabId } from "@/components/ui/PillTabs";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { dotPaint } from "@/lib/categories";
@@ -120,10 +121,22 @@ export function HabitsView() {
   };
 
   // Tabs: All, then one per group. Habits without a group only show under All.
-  const activeGroup = categories.find((c) => c.id === activeTab) ?? null;
-  const tab = activeGroup ? activeGroup.id : ALL;
+  // A group with no habits has no tab. If the open one empties out, fall back to All.
   const countIn = (id: string) => habits.filter((h) => h.category_id === id).length;
+  const activeGroup = categories.find((c) => c.id === activeTab && countIn(c.id) > 0) ?? null;
+  const tab = activeGroup ? activeGroup.id : ALL;
   const shown = activeGroup ? habits.filter((h) => h.category_id === activeGroup.id) : habits;
+
+  // The All tab: one block per group in name order, then habits without a group.
+  const allSections = [
+    ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, habits: habits.filter((h) => h.category_id === c.id) })),
+    {
+      id: "none",
+      name: "No group",
+      color: undefined as CategoryColor | undefined,
+      habits: habits.filter((h) => !h.category_id || !categories.some((c) => c.id === h.category_id)),
+    },
+  ].filter((g) => g.habits.length > 0);
 
   /** A habit's place on the overview page. */
   const overviewHref = (h: Habit) => `/habits/overview#habit-${h.id}`;
@@ -176,10 +189,59 @@ export function HabitsView() {
     setDeleting(null);
   };
 
+  /** One habit row. */
+  const renderHabit = (h: Habit) => {
+        const group = categories.find((c) => c.id === h.category_id);
+        const dot = h.color ?? group?.color;
+        const paint = dot ? dotPaint(dot) : null;
+        return (
+          <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
+            <span
+              aria-hidden
+              className={cn("size-3 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
+              style={paint?.style}
+            />
+            <Link
+              href={overviewHref(h)}
+              title="View its history"
+              className="min-w-0 flex-1 truncate text-body underline-offset-2 hover:underline"
+            >
+              {h.title}
+            </Link>
+            <IconButton
+              label="Add on a date"
+              icon={<CalendarPlus className="size-4" />}
+              onClick={() => setScheduling(h)}
+              className="pointer-fine:opacity-0 pointer-fine:group-hover/habit:opacity-100 pointer-fine:focus-visible:opacity-100"
+            />
+            <Menu
+              items={[
+                { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(h, today) },
+                { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(h) },
+                { label: "View history", icon: <ChartNoAxesColumn className="size-4" />, onSelect: () => router.push(overviewHref(h)) },
+                { label: "Edit habit", icon: <Pencil className="size-4" />, onSelect: () => setEditing(h) },
+                { label: "Delete habit", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(h) },
+              ]}
+              trigger={(p) => (
+                <button
+                  {...p}
+                  type="button"
+                  aria-label={`Actions for habit "${h.title}"`}
+                  className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
+                >
+                  <Ellipsis className="size-4" aria-hidden />
+                </button>
+              )}
+            />
+          </li>
+        );
+  };
+
   return (
     <>
       <PageHeader
         title="Habits"
+        subtitle="Tasks you repeat often. Add one to today or a date, or type / when adding a task to add it in one step."
         actions={
           <>
             <Link
@@ -210,22 +272,23 @@ export function HabitsView() {
         />
       ) : (
         <>
-          <p className="mb-4 text-secondary text-text-secondary">
-            When adding a task, type / and the first letters of a habit to add it in one step.
-          </p>
           <div className="space-y-4">
-            <HabitTabs
+            <PillTabs
+              label="Habit groups"
+              prefix="habit"
               active={tab}
               onSelect={setActiveTab}
               tabs={[
                 { id: ALL, name: "All", count: habits.length },
-                ...categories.map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
+                ...categories
+                  .filter((c) => countIn(c.id) > 0)
+                  .map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
               ]}
             />
             <section
               role="tabpanel"
-              id={panelId(tab)}
-              aria-labelledby={tabId(tab)}
+              id={panelId("habit", tab)}
+              aria-labelledby={tabId("habit", tab)}
               className="min-w-0"
             >
               <div className="flex items-center justify-between gap-2">
@@ -254,57 +317,28 @@ export function HabitsView() {
                   {activeGroup ? "No habits in this group yet" : "No habits yet"}
                 </p>
               )}
-              <ul>
-                {shown.map((h) => {
-                  const group = categories.find((c) => c.id === h.category_id);
-                  const dot = h.color ?? group?.color;
-                  const paint = dot ? dotPaint(dot) : null;
+              {activeGroup ? (
+                <ul>{shown.map(renderHabit)}</ul>
+              ) : (
+                // All: arranged by group, then habits without one.
+                allSections.map((g) => {
+                  const paint = g.color ? dotPaint(g.color) : null;
                   return (
-                    <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
-                      <span
-                        aria-hidden
-                        className={cn("size-3 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
-                        style={paint?.style}
-                      />
-                      <Link
-                        href={overviewHref(h)}
-                        title="View its history"
-                        className="min-w-0 flex-1 truncate text-body underline-offset-2 hover:underline"
-                      >
-                        {h.title}
-                      </Link>
-                      {!activeGroup && group && (
-                        <span className="hidden max-w-32 shrink-0 truncate text-secondary text-text-secondary sm:inline">{group.name}</span>
-                      )}
-                      <IconButton
-                        label="Add on a date"
-                        icon={<CalendarPlus className="size-4" />}
-                        onClick={() => setScheduling(h)}
-                        className="pointer-fine:opacity-0 pointer-fine:group-hover/habit:opacity-100 pointer-fine:focus-visible:opacity-100"
-                      />
-                      <Menu
-                        items={[
-                          { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(h, today) },
-                          { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(h) },
-                          { label: "View history", icon: <ChartNoAxesColumn className="size-4" />, onSelect: () => router.push(overviewHref(h)) },
-                          { label: "Edit habit", icon: <Pencil className="size-4" />, onSelect: () => setEditing(h) },
-                          { label: "Delete habit", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(h) },
-                        ]}
-                        trigger={(p) => (
-                          <button
-                            {...p}
-                            type="button"
-                            aria-label={`Actions for habit "${h.title}"`}
-                            className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
-                          >
-                            <Ellipsis className="size-4" aria-hidden />
-                          </button>
-                        )}
-                      />
-                    </li>
+                    <div key={g.id} role="group" aria-label={g.name} className="mt-3 first:mt-1">
+                      <h3 className={cn("flex items-center gap-2 text-label text-text-secondary", allSections.length === 1 && g.id === "none" && "sr-only")}>
+                        <span
+                          aria-hidden
+                          className={cn("size-2 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
+                          style={paint?.style}
+                        />
+                        <span className="truncate">{g.name}</span>
+                        <span className="font-normal">{g.habits.length}</span>
+                      </h3>
+                      <ul>{g.habits.map(renderHabit)}</ul>
+                    </div>
                   );
-                })}
-              </ul>
+                })
+              )}
               <AddHabit onAdd={(title) => createHabit(title, activeGroup?.id ?? null)} />
             </section>
           </div>
@@ -434,67 +468,3 @@ function AddHabit({ onAdd }: { onAdd: (title: string) => Promise<boolean> }) {
 }
 
 const ALL = "all";
-const tabId = (id: string) => `habit-tab-${id}`;
-const panelId = (id: string) => `habit-panel-${id}`;
-
-type TabItem = { id: string; name: string; count: number; color?: CategoryColor };
-
-/**
- * Pill tabs in a row: All, then one per group. The row scrolls sideways when
- * there are more groups than fit.
- */
-function HabitTabs({ tabs, active, onSelect }: { tabs: TabItem[]; active: string; onSelect: (id: string) => void }) {
-  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
-
-  // Arrow keys move between tabs; only the selected one is in the tab order.
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const keys: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
-    const i = tabs.findIndex((t) => t.id === active);
-    let next = keys[e.key] !== undefined ? (i + keys[e.key] + tabs.length) % tabs.length : -1;
-    if (e.key === "Home") next = 0;
-    if (e.key === "End") next = tabs.length - 1;
-    if (next < 0) return;
-    e.preventDefault();
-    onSelect(tabs[next].id);
-    refs.current[tabs[next].id]?.focus();
-  };
-
-  return (
-    <div
-      role="tablist"
-      aria-label="Habit groups"
-      onKeyDown={onKeyDown}
-      className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      {tabs.map((t) => {
-        const selected = t.id === active;
-        const paint = t.color ? dotPaint(t.color) : null;
-        return (
-          <button
-            key={t.id}
-            ref={(el) => {
-              refs.current[t.id] = el;
-            }}
-            type="button"
-            role="tab"
-            id={tabId(t.id)}
-            aria-selected={selected}
-            aria-controls={panelId(t.id)}
-            tabIndex={selected ? 0 : -1}
-            onClick={() => onSelect(t.id)}
-            className={cn(
-              "inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-secondary font-medium",
-              selected
-                ? "border-primary bg-primary text-on-primary"
-                : "border-border bg-bg text-text-secondary hover:bg-hover hover:text-text",
-            )}
-          >
-            {paint && <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", paint.className)} style={paint.style} />}
-            {t.name}
-            <span className={cn("font-normal", selected ? "opacity-70" : "text-text-disabled")}>{t.count}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
