@@ -120,9 +120,10 @@ export function HabitsView() {
   };
 
   // Tabs: All, then one per group. Habits without a group only show under All.
-  const activeGroup = categories.find((c) => c.id === activeTab) ?? null;
-  const tab = activeGroup ? activeGroup.id : ALL;
+  // A group with no habits has no tab. If the open one empties out, fall back to All.
   const countIn = (id: string) => habits.filter((h) => h.category_id === id).length;
+  const activeGroup = categories.find((c) => c.id === activeTab && countIn(c.id) > 0) ?? null;
+  const tab = activeGroup ? activeGroup.id : ALL;
   const shown = activeGroup ? habits.filter((h) => h.category_id === activeGroup.id) : habits;
 
   // The All tab: one block per group in name order, then habits without a group.
@@ -278,7 +279,9 @@ export function HabitsView() {
               onSelect={setActiveTab}
               tabs={[
                 { id: ALL, name: "All", count: habits.length },
-                ...categories.map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
+                ...categories
+                  .filter((c) => countIn(c.id) > 0)
+                  .map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
               ]}
             />
             <section
