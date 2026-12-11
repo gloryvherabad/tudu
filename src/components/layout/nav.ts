@@ -6,7 +6,7 @@ export const NAV_ITEMS: NavItem[] = [
   // Today also holds the Week and Month calendar views.
   { href: "/today", label: "Today", icon: CalendarCheck, mobile: true },
   { href: "/inbox", label: "Inbox", icon: Inbox, mobile: true },
-  { href: "/projects", label: "Projects", icon: FolderKanban, mobile: true },
+  { href: "/projects", label: "Goals", icon: FolderKanban, mobile: true },
   { href: "/habits", label: "Habits", icon: Repeat, mobile: true },
   { href: "/lists", label: "Lists", icon: ListChecks, mobile: true },
   { href: "/search", label: "Search", icon: Search, mobile: true },
