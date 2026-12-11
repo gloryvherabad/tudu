@@ -33,6 +33,7 @@ import { formatTimeOfDay, parseLeadingTime } from "@/lib/time";
 import type { TaskActions } from "@/lib/use-tasks";
 import { CategoryDialog } from "./CategoryDialog";
 import { EventDetailsDialog } from "./EventDetailsDialog";
+import { TaskInfoDialog } from "./TaskInfoDialog";
 import { RescheduleDialog } from "./RescheduleDialog";
 
 /**
@@ -113,11 +114,12 @@ export function TaskList({
   keepOrder?: boolean;
   emptyText?: string;
 }) {
-  const { today, profile, categories, habits, loadSuggestions } = useApp();
+  const { today, categories, habits, loadSuggestions } = useApp();
   const toast = useToast();
   const [rescheduling, setRescheduling] = useState<Task | null>(null);
   const [categorizing, setCategorizing] = useState<Task | null>(null);
   const [details, setDetails] = useState<Task | null>(null);
+  const [info, setInfo] = useState<Task | null>(null);
 
   const canAdd = addTo !== undefined;
   const openTasks = tasks.filter((t) => !t.is_completed);
@@ -167,16 +169,6 @@ export function TaskList({
   const categoryFor = (t: Task) =>
     categories.find((c) => c.id === t.category_id) ?? null;
 
-  const stamp = (iso: string) =>
-    new Intl.DateTimeFormat(undefined, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: profile.timezone,
-    }).format(new Date(iso));
-
   /** "Until 10am · Room 4" for imported events. */
   const eventExtras = (t: Task) =>
     [t.start_time && t.end_time ? `Until ${formatTimeOfDay(t.end_time)}` : null, t.location || null].filter(
@@ -187,8 +179,7 @@ export function TaskList({
     const parts: string[] = [...eventExtras(t)];
     if (showTimestamps) {
       if (t.scheduled_date) parts.push(shortDateLabel(t.scheduled_date, today));
-      if (!t.id.startsWith("temp-")) parts.push(`Created ${stamp(t.created_at)}`);
-      if (t.is_completed && t.completed_at) parts.push(`Completed ${stamp(t.completed_at)}`);
+      // Created and completed times are in "Task info" in the task's menu.
       return parts.join(" · ") || undefined;
     }
     if (showDate)
@@ -345,6 +336,15 @@ export function TaskList({
                           },
                         ]
                       : []),
+                    ...(showTimestamps && !t.id.startsWith("temp-")
+                      ? [
+                          {
+                            label: "Task info",
+                            icon: <Info className="size-4" />,
+                            onSelect: () => setInfo(t),
+                          },
+                        ]
+                      : []),
                     {
                       label: "Change group",
                       icon: <Tag className="size-4" />,
@@ -391,6 +391,7 @@ export function TaskList({
           setRescheduling(null);
         }}
       />
+      <TaskInfoDialog task={info} onClose={() => setInfo(null)} />
       <EventDetailsDialog
         task={details}
         onClose={() => setDetails(null)}
