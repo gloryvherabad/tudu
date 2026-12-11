@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
 import { Menu } from "@/components/ui/Menu";
 import { PillTabs, panelId, tabId } from "@/components/ui/PillTabs";
+import { QuickAddCard } from "@/components/ui/QuickAddCard";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { dotPaint } from "@/lib/categories";
@@ -295,7 +296,12 @@ export function ListsView() {
                 );
               })
             )}
-            <AddTask onAdd={(title) => quickAdd(title, activeGroup?.id ?? null)} />
+            <QuickAddCard
+              label="Add task"
+              placeholder="Task name"
+              defaultCategoryId={activeGroup?.id ?? null}
+              onAdd={quickAdd}
+            />
           </section>
         </div>
       )}
@@ -402,61 +408,5 @@ function HistoryDialog({ task, today, onClose }: { task: ListTask | null; today:
         </ul>
       )}
     </Dialog>
-  );
-}
-
-/** "Add task" under a section; turns into a field when clicked. Enter adds it and keeps the field open. */
-function AddTask({ onAdd }: { onAdd: (title: string) => Promise<boolean> }) {
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState("");
-
-  const submit = async () => {
-    const title = value.trim();
-    if (!title) return;
-    setValue("");
-    if (!(await onAdd(title))) setValue(title);
-  };
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="flex min-h-touch w-full items-center gap-2 rounded-md text-left text-body text-text-secondary hover:text-text"
-      >
-        <Plus className="size-4 shrink-0" aria-hidden />
-        Add task
-      </button>
-    );
-  }
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-      className="flex min-h-touch items-center"
-    >
-      <input
-        autoFocus
-        aria-label="New task"
-        value={value}
-        maxLength={500}
-        placeholder="Task name, then Enter"
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            setValue("");
-            setOpen(false);
-          }
-        }}
-        onBlur={() => {
-          void submit();
-          setOpen(false);
-        }}
-        className="h-9 min-w-0 flex-1 rounded-md border border-border-strong bg-bg px-2 text-body focus:border-primary focus:outline-none"
-      />
-    </form>
   );
 }
