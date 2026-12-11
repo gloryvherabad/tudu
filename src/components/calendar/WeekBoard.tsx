@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { fillPaint } from "@/lib/categories";
@@ -27,12 +27,17 @@ export function WeekBoard({
   tasks,
   actions,
   onOpenDay,
+  onPrev,
+  onNext,
 }: {
   weekStart: ISODate;
   today: ISODate;
   tasks: Task[];
   actions: TaskActions;
   onOpenDay: (d: ISODate) => void;
+  /** Previous / next week arrows at the ends of the day headings (wide screens only). */
+  onPrev?: () => void;
+  onNext?: () => void;
 }) {
   const { categories } = useApp();
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -47,7 +52,21 @@ export function WeekBoard({
     el.scrollLeft += col.getBoundingClientRect().left - el.getBoundingClientRect().left - pad;
   }, [weekStart]);
 
+  const arrow =
+    "absolute top-0 hidden size-touch items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text lg:inline-flex";
+
   return (
+    <div className="relative">
+    {onPrev && (
+      <button type="button" onClick={onPrev} aria-label="Previous week" className={cn(arrow, "left-0")}>
+        <ChevronLeft className="size-5" aria-hidden />
+      </button>
+    )}
+    {onNext && (
+      <button type="button" onClick={onNext} aria-label="Next week" className={cn(arrow, "right-0")}>
+        <ChevronRight className="size-5" aria-hidden />
+      </button>
+    )}
     <div
       ref={scroller}
       className="-mx-4 mb-6 snap-x scroll-px-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0"
@@ -125,6 +144,7 @@ export function WeekBoard({
           );
         })}
       </div>
+    </div>
     </div>
   );
 }

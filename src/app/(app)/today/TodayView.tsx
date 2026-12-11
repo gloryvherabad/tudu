@@ -230,6 +230,8 @@ export function TodayView() {
             tasks={calendarTasks}
             actions={actions}
             onOpenDay={(d) => go({ view: "day", date: d })}
+            onPrev={() => step(-1)}
+            onNext={() => step(1)}
           />
         ))}
 
