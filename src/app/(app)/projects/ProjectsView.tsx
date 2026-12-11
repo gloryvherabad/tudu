@@ -189,10 +189,9 @@ export function ProjectsView() {
                     </div>
                     <span className="w-9 shrink-0 text-right text-secondary text-text-secondary">{pct}%</span>
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <Stat label="Open" value={c.open} />
-                    <Stat label="Done" value={c.done} />
-                  </div>
+                  <p className="mt-2 text-secondary text-text-secondary">
+                    {c.open} open · {c.done} done
+                  </p>
                   <span className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary text-secondary font-medium text-on-primary">
                     Open
                   </span>
@@ -236,15 +235,5 @@ export function ProjectsView() {
       />
       <ProjectFormDialog open={creating} project={null} onClose={() => setCreating(false)} onSave={create} />
     </>
-  );
-}
-
-/** A small number tile on a project card. */
-function Stat({ label, value }: { label: string; value: number | string }) {
-  return (
-    <div className="rounded-lg bg-surface px-2 py-2 text-center">
-      <p className="text-label text-text-secondary">{label}</p>
-      <p className="text-body font-semibold">{value}</p>
-    </div>
   );
 }
