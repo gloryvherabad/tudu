@@ -203,7 +203,7 @@ export function WishlistView() {
       <PageHeader title="Wishlist" actions={!setupNeeded && !loading && addButton} />
 
       {loading ? (
-        <div aria-busy="true" aria-label="Loading your wishlist" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div aria-busy="true" aria-label="Loading your wishlist" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 4 }, (_, i) => (
             <WishlistCardSkeleton key={i} />
           ))}
@@ -307,10 +307,10 @@ export function WishlistView() {
               />
             )
           ) : (
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {shown.map((item) => (
-                <li key={item.id} className="flex">
-                  <div className="flex-1">
+                <li key={item.id} className="flex min-w-0">
+                  <div className="min-w-0 flex-1">
                     <WishlistCard
                       item={item}
                       days={days(item)}
