@@ -186,9 +186,11 @@ export function ListsView() {
         >
           {t.title}
         </button>
-        <span className="hidden shrink-0 text-secondary text-text-secondary sm:inline">
-          {lastDone[t.id] ? `Last done ${agoLabel(lastDone[t.id], today)}` : "Never done"}
-        </span>
+        {lastDone[t.id] && (
+          <span className="hidden shrink-0 text-secondary text-text-secondary sm:inline">
+            Last done {agoLabel(lastDone[t.id], today)}
+          </span>
+        )}
         <IconButton
           label="Add on a date"
           icon={<CalendarPlus className="size-4" />}
