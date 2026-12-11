@@ -163,7 +163,7 @@ export function ListsView() {
     const known = new Set(categories.map((c) => c.id));
     return [
       ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, items: items.filter((i) => i.category_id === c.id) })),
-      { id: "none", name: "No category", color: undefined as CategoryColor | undefined, items: items.filter((i) => !i.category_id || !known.has(i.category_id)) },
+      { id: "none", name: "No group", color: undefined as CategoryColor | undefined, items: items.filter((i) => !i.category_id || !known.has(i.category_id)) },
     ].filter((g) => g.items.length > 0);
   }, [categories, items]);
 
@@ -256,7 +256,7 @@ export function ListsView() {
       ) : (
         <div className="space-y-4">
           <PillTabs
-            label="Task categories"
+            label="Task groups"
             prefix="list"
             active={tab}
             onSelect={setActiveTab}

@@ -77,7 +77,7 @@ export function DesignSystem() {
             </div>
           ))}
         </div>
-        <h3 className="mt-6 mb-3 text-subheading">Category colors</h3>
+        <h3 className="mt-6 mb-3 text-subheading">Group colors</h3>
         <div className="flex flex-wrap gap-4">
           {PRESET_COLORS.map((c) => (
             <span
@@ -151,12 +151,12 @@ export function DesignSystem() {
         <Dialog
           open={dialogOpen}
           onClose={() => setDialogOpen(false)}
-          title="Delete category?"
-          description="Its tasks will move to Uncategorized. This can't be undone."
+          title="Delete group?"
+          description="Its tasks will move to Ungrouped. This can't be undone."
           footer={
             <>
               <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button variant="danger" onClick={() => setDialogOpen(false)}>Delete category</Button>
+              <Button variant="danger" onClick={() => setDialogOpen(false)}>Delete group</Button>
             </>
           }
         />

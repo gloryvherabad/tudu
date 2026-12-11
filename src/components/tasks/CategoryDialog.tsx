@@ -22,7 +22,7 @@ export function CategoryDialog({
   onSave: (categoryId: string | null) => void;
 }) {
   const options: Array<{ id: string | null; name: string; dot: string; dotStyle?: CSSProperties }> = [
-    { id: null, name: "No category", dot: "border border-text-disabled" },
+    { id: null, name: "No group", dot: "border border-text-disabled" },
     ...categories.map((c) => ({ id: c.id, name: c.name, dot: dotPaint(c.color).className, dotStyle: dotPaint(c.color).style })),
   ];
 
@@ -30,10 +30,10 @@ export function CategoryDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Change category"
-      description={categories.length === 0 ? "You have no categories yet. Create one on the Categories page." : undefined}
+      title="Change group"
+      description={categories.length === 0 ? "You have no groups yet. Create one from the Habits page." : undefined}
     >
-      <div role="radiogroup" aria-label="Category" className="-mx-1 flex flex-col">
+      <div role="radiogroup" aria-label="Group" className="-mx-1 flex flex-col">
         {options.map((o) => {
           const selected = o.id === current;
           return (

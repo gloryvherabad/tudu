@@ -98,7 +98,7 @@ export function ListTaskFormDialog({
           )}
 
           <label htmlFor={categoryFieldId} className="mt-4 block text-label text-text-secondary">
-            Category <span className="font-normal">(optional)</span>
+            Group <span className="font-normal">(optional)</span>
           </label>
           <select
             id={categoryFieldId}
@@ -109,13 +109,13 @@ export function ListTaskFormDialog({
             }}
             className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none"
           >
-            <option value="">No category</option>
+            <option value="">No group</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-            <option value={ADD_CATEGORY}>+ Add category</option>
+            <option value={ADD_CATEGORY}>+ Add group</option>
           </select>
         </form>
       </Dialog>

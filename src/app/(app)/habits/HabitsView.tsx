@@ -120,7 +120,7 @@ export function HabitsView() {
     return null;
   };
 
-  // Tabs: All, one per group, then Uncategorized last. A tab with no habits is hidden.
+  // Tabs: All, one per group, then Ungrouped last. A tab with no habits is hidden.
   // If the open one empties out, fall back to All.
   const countIn = (id: string) => habits.filter((h) => h.category_id === id).length;
   const uncategorized = habits.filter((h) => !h.category_id || !categories.some((c) => c.id === h.category_id));
@@ -133,7 +133,7 @@ export function HabitsView() {
 
   // The All tab: habits without a group first, then one block per group in name order.
   const allSections = [
-    { id: UNCAT, name: "Uncategorized", color: undefined as CategoryColor | undefined, habits: uncategorized },
+    { id: UNCAT, name: "Ungrouped", color: undefined as CategoryColor | undefined, habits: uncategorized },
     ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, habits: habits.filter((h) => h.category_id === c.id) })),
   ].filter((g) => g.habits.length > 0);
 
@@ -280,7 +280,7 @@ export function HabitsView() {
               tabs={[
                 { id: ALL, name: "All", count: habits.length },
                 ...groupsWithHabits.map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
-                ...(showUncatTab ? [{ id: UNCAT, name: "Uncategorized", count: uncategorized.length }] : []),
+                ...(showUncatTab ? [{ id: UNCAT, name: "Ungrouped", count: uncategorized.length }] : []),
               ]}
             />
             <section
@@ -290,7 +290,7 @@ export function HabitsView() {
               className="min-w-0"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="min-w-0 truncate text-subheading">{activeGroup ? activeGroup.name : onUncat ? "Uncategorized" : "All habits"}</h2>
+                <h2 className="min-w-0 truncate text-subheading">{activeGroup ? activeGroup.name : onUncat ? "Ungrouped" : "All habits"}</h2>
                 {activeGroup && (
                   <Menu
                     items={[
