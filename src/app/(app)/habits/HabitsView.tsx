@@ -120,22 +120,21 @@ export function HabitsView() {
     return null;
   };
 
-  // Tabs: All, then one per group. Habits without a group only show under All.
-  // A group with no habits has no tab. If the open one empties out, fall back to All.
+  // Tabs: All, one per group, then Uncategorized last. A tab with no habits is hidden.
+  // If the open one empties out, fall back to All.
   const countIn = (id: string) => habits.filter((h) => h.category_id === id).length;
-  const activeGroup = categories.find((c) => c.id === activeTab && countIn(c.id) > 0) ?? null;
-  const tab = activeGroup ? activeGroup.id : ALL;
-  const shown = activeGroup ? habits.filter((h) => h.category_id === activeGroup.id) : habits;
+  const uncategorized = habits.filter((h) => !h.category_id || !categories.some((c) => c.id === h.category_id));
+  const groupsWithHabits = categories.filter((c) => countIn(c.id) > 0);
+  const showUncatTab = uncategorized.length > 0 && groupsWithHabits.length > 0;
+  const activeGroup = groupsWithHabits.find((c) => c.id === activeTab) ?? null;
+  const onUncat = !activeGroup && activeTab === UNCAT && showUncatTab;
+  const tab = activeGroup ? activeGroup.id : onUncat ? UNCAT : ALL;
+  const shown = activeGroup ? habits.filter((h) => h.category_id === activeGroup.id) : onUncat ? uncategorized : habits;
 
-  // The All tab: one block per group in name order, then habits without a group.
+  // The All tab: habits without a group first, then one block per group in name order.
   const allSections = [
+    { id: UNCAT, name: "Uncategorized", color: undefined as CategoryColor | undefined, habits: uncategorized },
     ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, habits: habits.filter((h) => h.category_id === c.id) })),
-    {
-      id: "none",
-      name: "No group",
-      color: undefined as CategoryColor | undefined,
-      habits: habits.filter((h) => !h.category_id || !categories.some((c) => c.id === h.category_id)),
-    },
   ].filter((g) => g.habits.length > 0);
 
   /** A habit's place on the overview page. */
@@ -280,9 +279,8 @@ export function HabitsView() {
               onSelect={setActiveTab}
               tabs={[
                 { id: ALL, name: "All", count: habits.length },
-                ...categories
-                  .filter((c) => countIn(c.id) > 0)
-                  .map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
+                ...groupsWithHabits.map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
+                ...(showUncatTab ? [{ id: UNCAT, name: "Uncategorized", count: uncategorized.length }] : []),
               ]}
             />
             <section
@@ -292,7 +290,7 @@ export function HabitsView() {
               className="min-w-0"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="min-w-0 truncate text-subheading">{activeGroup ? activeGroup.name : "All habits"}</h2>
+                <h2 className="min-w-0 truncate text-subheading">{activeGroup ? activeGroup.name : onUncat ? "Uncategorized" : "All habits"}</h2>
                 {activeGroup && (
                   <Menu
                     items={[
@@ -317,15 +315,15 @@ export function HabitsView() {
                   {activeGroup ? "No habits in this group yet" : "No habits yet"}
                 </p>
               )}
-              {activeGroup ? (
+              {activeGroup || onUncat ? (
                 <ul>{shown.map(renderHabit)}</ul>
               ) : (
-                // All: arranged by group, then habits without one.
+                // All: habits without a group first, then arranged by group.
                 allSections.map((g) => {
                   const paint = g.color ? dotPaint(g.color) : null;
                   return (
                     <div key={g.id} role="group" aria-label={g.name} className="mt-3 first:mt-1">
-                      <h3 className={cn("flex items-center gap-2 text-label text-text-secondary", allSections.length === 1 && g.id === "none" && "sr-only")}>
+                      <h3 className={cn("flex items-center gap-2 text-label text-text-secondary", allSections.length === 1 && g.id === UNCAT && "sr-only")}>
                         <span
                           aria-hidden
                           className={cn("size-2 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
@@ -468,3 +466,4 @@ function AddHabit({ onAdd }: { onAdd: (title: string) => Promise<boolean> }) {
 }
 
 const ALL = "all";
+const UNCAT = "uncategorized";
