@@ -105,6 +105,20 @@ export function ListsView() {
     return null;
   };
 
+  /** Quick add from a section's "Add task" row. Returns false when it couldn't be saved. */
+  const quickAdd = async (title: string, category_id: string | null) => {
+    const { data, error } = await supabase.from("list_tasks").insert({ title, category_id }).select().single();
+    if (error) {
+      toast({
+        message: error.code === "23505" ? `You already have a task called "${title}".` : "Couldn't save the task. Try again.",
+        tone: "error",
+      });
+      return false;
+    }
+    setItems((xs) => sortByTitle([...xs, data as ListTask]));
+    return true;
+  };
+
   const addOnDate = async (t: ListTask, date: ISODate) => {
     const categoryId = t.category_id && categories.some((c) => c.id === t.category_id) ? t.category_id : null;
     const row = { title: t.title, scheduled_date: date, category_id: categoryId };
@@ -230,6 +244,7 @@ export function ListsView() {
                   </li>
                 ))}
               </ul>
+              <AddTask onAdd={(title) => quickAdd(title, s.id === "none" ? null : s.id)} />
             </section>
           );
         })
@@ -336,5 +351,61 @@ function HistoryDialog({ task, today, onClose }: { task: ListTask | null; today:
         </ul>
       )}
     </Dialog>
+  );
+}
+
+/** "Add task" under a section; turns into a field when clicked. Enter adds it and keeps the field open. */
+function AddTask({ onAdd }: { onAdd: (title: string) => Promise<boolean> }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("");
+
+  const submit = async () => {
+    const title = value.trim();
+    if (!title) return;
+    setValue("");
+    if (!(await onAdd(title))) setValue(title);
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex min-h-touch w-full items-center gap-2 rounded-md text-left text-body text-text-secondary hover:text-text"
+      >
+        <Plus className="size-4 shrink-0" aria-hidden />
+        Add task
+      </button>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+      className="flex min-h-touch items-center"
+    >
+      <input
+        autoFocus
+        aria-label="New task"
+        value={value}
+        maxLength={500}
+        placeholder="Task name, then Enter"
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            setValue("");
+            setOpen(false);
+          }
+        }}
+        onBlur={() => {
+          void submit();
+          setOpen(false);
+        }}
+        className="h-9 min-w-0 flex-1 rounded-md border border-border-strong bg-bg px-2 text-body focus:border-primary focus:outline-none"
+      />
+    </form>
   );
 }
