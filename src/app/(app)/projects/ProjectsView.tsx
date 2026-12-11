@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, FolderKanban, Plus } from "lucide-react";
+import { CalendarDays, Ellipsis, FolderKanban, ImageOff, Pencil, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Menu } from "@/components/ui/Menu";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
@@ -31,6 +32,7 @@ export function ProjectsView() {
   const [loading, setLoading] = useState(true);
   const [setupNeeded, setSetupNeeded] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<Project | null>(null);
 
   const load = useCallback(async () => {
     const [{ data, error }, { data: rows }] = await Promise.all([
@@ -75,6 +77,39 @@ export function ProjectsView() {
     return null;
   };
 
+  const update = async (project: Project, values: ProjectFormValues): Promise<string | null> => {
+    const { imageFile, ...fields } = values;
+    let image_url = fields.image_url;
+    if (imageFile) {
+      image_url = await uploadProjectImage(supabase, profile.id, imageFile);
+      if (!image_url) return "Couldn't upload the image. Try again.";
+    }
+    const { data, error } = await supabase
+      .from("projects")
+      .update({ ...fields, image_url })
+      .eq("id", project.id)
+      .select()
+      .single();
+    if (error) {
+      if (imageFile) void removeProjectImage(supabase, image_url);
+      return error.code === "23505" ? "You already have a project with that name." : "Couldn't save the project. Try again.";
+    }
+    if (project.image_url && project.image_url !== image_url) void removeProjectImage(supabase, project.image_url);
+    setProjects((list) => list.map((x) => (x.id === project.id ? (data as Project) : x)));
+    return null;
+  };
+
+  const removeImage = async (project: Project) => {
+    const { error } = await supabase.from("projects").update({ image_url: null }).eq("id", project.id);
+    if (error) {
+      toast({ message: "Couldn't remove the image. Try again.", tone: "error" });
+      return;
+    }
+    void removeProjectImage(supabase, project.image_url);
+    setProjects((list) => list.map((x) => (x.id === project.id ? { ...x, image_url: null } : x)));
+    toast({ message: "Image removed" });
+  };
+
   return (
     <>
       <PageHeader
@@ -115,7 +150,7 @@ export function ProjectsView() {
             const pct = total === 0 ? 0 : Math.round((c.done / total) * 100);
             const left = p.target_date ? daysLeftLabel(p.target_date, today) : null;
             return (
-              <li key={p.id}>
+              <li key={p.id} className="relative">
                 <Link
                   href={`/projects/${p.id}`}
                   className="flex gap-3 rounded-lg border border-border p-3 hover:bg-hover"
@@ -131,7 +166,7 @@ export function ProjectsView() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="min-w-0 truncate text-body">{p.name}</span>
-                      <span className="shrink-0 text-secondary text-text-secondary">
+                      <span className="mr-9 shrink-0 text-secondary text-text-secondary">
                         {total} {total === 1 ? "task" : "tasks"}
                       </span>
                     </div>
@@ -162,12 +197,43 @@ export function ProjectsView() {
                     </div>
                   </div>
                 </Link>
+                <div className="absolute right-2 top-2">
+                  <Menu
+                    items={[
+                      { label: "Edit project", icon: <Pencil className="size-4" />, onSelect: () => setEditing(p) },
+                      ...(p.image_url
+                        ? [{ label: "Remove image", icon: <ImageOff className="size-4" />, onSelect: () => void removeImage(p) }]
+                        : []),
+                    ]}
+                    trigger={(t) => (
+                      <button
+                        {...t}
+                        type="button"
+                        aria-label={`Actions for ${p.name}`}
+                        className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
+                      >
+                        <Ellipsis className="size-4" aria-hidden />
+                      </button>
+                    )}
+                  />
+                </div>
               </li>
             );
           })}
         </ul>
       )}
 
+      <ProjectFormDialog
+        open={!!editing}
+        project={editing}
+        onClose={() => setEditing(null)}
+        onSave={async (values) => {
+          if (!editing) return null;
+          const err = await update(editing, values);
+          if (!err) setEditing(null);
+          return err;
+        }}
+      />
       <ProjectFormDialog open={creating} project={null} onClose={() => setCreating(false)} onSave={create} />
     </>
   );
