@@ -50,9 +50,9 @@ export function WeekBoard({
   return (
     <div
       ref={scroller}
-      className="-mx-4 mb-6 snap-x scroll-px-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:px-8"
+      className="-mx-4 mb-6 snap-x scroll-px-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0"
     >
-      <div className="grid grid-cols-[repeat(7,minmax(8.5rem,1fr))] gap-2">
+      <div className="grid grid-cols-[repeat(7,minmax(8.5rem,1fr))] gap-2 sm:grid-cols-7 sm:gap-1.5">
         {days.map((d, i) => {
           const isToday = d === today;
           const list = tasks.filter((t) => t.scheduled_date === d);
