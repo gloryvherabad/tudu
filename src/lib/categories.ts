@@ -49,5 +49,15 @@ export function fillPaint(color: CategoryColor): Paint {
   return { className: "", style: { backgroundColor } };
 }
 
+/**
+ * Soft chip colors for a task: set on an element with class "tone-chip", which
+ * derives a light tinted background, a darker text and icon color, and a subtle
+ * border from this one color (see globals.css).
+ */
+export function tonePaint(color: CategoryColor): CSSProperties {
+  const tone = isPresetColor(color) ? `var(--color-cat-${color})` : isHexColor(color) ? color : "#e6e6e6";
+  return { "--tone": tone } as CSSProperties;
+}
+
 export const colorLabel = (color: CategoryColor) =>
   isPresetColor(color) ? CATEGORY_COLORS[color].label : `Custom ${color.toUpperCase()}`;
