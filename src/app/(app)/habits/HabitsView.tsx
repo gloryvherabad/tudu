@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { CalendarDays, CalendarPlus, ChartNoAxesColumn, Ellipsis, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
 import { Menu } from "@/components/ui/Menu";
+import { PillTabs, panelId, tabId } from "@/components/ui/PillTabs";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { dotPaint } from "@/lib/categories";
@@ -240,6 +241,7 @@ export function HabitsView() {
     <>
       <PageHeader
         title="Habits"
+        subtitle="Tasks you repeat often. Add one to today or a date, or type / when adding a task to add it in one step."
         actions={
           <>
             <Link
@@ -270,11 +272,10 @@ export function HabitsView() {
         />
       ) : (
         <>
-          <p className="mb-4 text-secondary text-text-secondary">
-            When adding a task, type / and the first letters of a habit to add it in one step.
-          </p>
           <div className="space-y-4">
-            <HabitTabs
+            <PillTabs
+              label="Habit groups"
+              prefix="habit"
               active={tab}
               onSelect={setActiveTab}
               tabs={[
@@ -286,8 +287,8 @@ export function HabitsView() {
             />
             <section
               role="tabpanel"
-              id={panelId(tab)}
-              aria-labelledby={tabId(tab)}
+              id={panelId("habit", tab)}
+              aria-labelledby={tabId("habit", tab)}
               className="min-w-0"
             >
               <div className="flex items-center justify-between gap-2">
@@ -467,67 +468,3 @@ function AddHabit({ onAdd }: { onAdd: (title: string) => Promise<boolean> }) {
 }
 
 const ALL = "all";
-const tabId = (id: string) => `habit-tab-${id}`;
-const panelId = (id: string) => `habit-panel-${id}`;
-
-type TabItem = { id: string; name: string; count: number; color?: CategoryColor };
-
-/**
- * Pill tabs in a row: All, then one per group. The row scrolls sideways when
- * there are more groups than fit.
- */
-function HabitTabs({ tabs, active, onSelect }: { tabs: TabItem[]; active: string; onSelect: (id: string) => void }) {
-  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
-
-  // Arrow keys move between tabs; only the selected one is in the tab order.
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const keys: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
-    const i = tabs.findIndex((t) => t.id === active);
-    let next = keys[e.key] !== undefined ? (i + keys[e.key] + tabs.length) % tabs.length : -1;
-    if (e.key === "Home") next = 0;
-    if (e.key === "End") next = tabs.length - 1;
-    if (next < 0) return;
-    e.preventDefault();
-    onSelect(tabs[next].id);
-    refs.current[tabs[next].id]?.focus();
-  };
-
-  return (
-    <div
-      role="tablist"
-      aria-label="Habit groups"
-      onKeyDown={onKeyDown}
-      className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      {tabs.map((t) => {
-        const selected = t.id === active;
-        const paint = t.color ? dotPaint(t.color) : null;
-        return (
-          <button
-            key={t.id}
-            ref={(el) => {
-              refs.current[t.id] = el;
-            }}
-            type="button"
-            role="tab"
-            id={tabId(t.id)}
-            aria-selected={selected}
-            aria-controls={panelId(t.id)}
-            tabIndex={selected ? 0 : -1}
-            onClick={() => onSelect(t.id)}
-            className={cn(
-              "inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-secondary font-medium",
-              selected
-                ? "border-primary bg-primary text-on-primary"
-                : "border-border bg-bg text-text-secondary hover:bg-hover hover:text-text",
-            )}
-          >
-            {paint && <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", paint.className)} style={paint.style} />}
-            {t.name}
-            <span className={cn("font-normal", selected ? "opacity-70" : "text-text-disabled")}>{t.count}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
