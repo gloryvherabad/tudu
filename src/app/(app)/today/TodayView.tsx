@@ -7,7 +7,7 @@ import { CalendarNav, ViewSwitch, type CalendarViewName } from "@/components/cal
 import { useSourceFilter } from "@/components/calendar/CalendarSources";
 import { GoogleCalendarDialog } from "@/components/calendar/GoogleCalendarDialog";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
-import { MonthStrip } from "@/components/calendar/MonthStrip";
+import { MonthPicker } from "@/components/calendar/MonthPicker";
 import { WeekBoard } from "@/components/calendar/WeekBoard";
 import { TaskList } from "@/components/tasks/TaskList";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
@@ -237,7 +237,7 @@ export function TodayView() {
 
       {view === "month" && (
         <>
-          <MonthStrip date={date} today={today} onSelect={(d) => go({ date: d })} />
+          <MonthPicker date={date} today={today} onSelect={(d) => go({ date: d })} />
           <MonthGrid
             gridStart={gridStart}
             month={monthStart.slice(0, 7)}
