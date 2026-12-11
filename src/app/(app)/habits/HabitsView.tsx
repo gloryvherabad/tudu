@@ -125,6 +125,17 @@ export function HabitsView() {
   const countIn = (id: string) => habits.filter((h) => h.category_id === id).length;
   const shown = activeGroup ? habits.filter((h) => h.category_id === activeGroup.id) : habits;
 
+  // The All tab: one block per group in name order, then habits without a group.
+  const allSections = [
+    ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, habits: habits.filter((h) => h.category_id === c.id) })),
+    {
+      id: "none",
+      name: "No group",
+      color: undefined as CategoryColor | undefined,
+      habits: habits.filter((h) => !h.category_id || !categories.some((c) => c.id === h.category_id)),
+    },
+  ].filter((g) => g.habits.length > 0);
+
   /** A habit's place on the overview page. */
   const overviewHref = (h: Habit) => `/habits/overview#habit-${h.id}`;
 
@@ -174,6 +185,54 @@ export function HabitsView() {
     setHabits(habits.filter((h) => h.id !== deleting.id));
     toast({ message: `Deleted "${deleting.title}". Tasks you added from it stay.` });
     setDeleting(null);
+  };
+
+  /** One habit row. */
+  const renderHabit = (h: Habit) => {
+        const group = categories.find((c) => c.id === h.category_id);
+        const dot = h.color ?? group?.color;
+        const paint = dot ? dotPaint(dot) : null;
+        return (
+          <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
+            <span
+              aria-hidden
+              className={cn("size-3 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
+              style={paint?.style}
+            />
+            <Link
+              href={overviewHref(h)}
+              title="View its history"
+              className="min-w-0 flex-1 truncate text-body underline-offset-2 hover:underline"
+            >
+              {h.title}
+            </Link>
+            <IconButton
+              label="Add on a date"
+              icon={<CalendarPlus className="size-4" />}
+              onClick={() => setScheduling(h)}
+              className="pointer-fine:opacity-0 pointer-fine:group-hover/habit:opacity-100 pointer-fine:focus-visible:opacity-100"
+            />
+            <Menu
+              items={[
+                { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(h, today) },
+                { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(h) },
+                { label: "View history", icon: <ChartNoAxesColumn className="size-4" />, onSelect: () => router.push(overviewHref(h)) },
+                { label: "Edit habit", icon: <Pencil className="size-4" />, onSelect: () => setEditing(h) },
+                { label: "Delete habit", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(h) },
+              ]}
+              trigger={(p) => (
+                <button
+                  {...p}
+                  type="button"
+                  aria-label={`Actions for habit "${h.title}"`}
+                  className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
+                >
+                  <Ellipsis className="size-4" aria-hidden />
+                </button>
+              )}
+            />
+          </li>
+        );
   };
 
   return (
@@ -254,57 +313,28 @@ export function HabitsView() {
                   {activeGroup ? "No habits in this group yet" : "No habits yet"}
                 </p>
               )}
-              <ul>
-                {shown.map((h) => {
-                  const group = categories.find((c) => c.id === h.category_id);
-                  const dot = h.color ?? group?.color;
-                  const paint = dot ? dotPaint(dot) : null;
+              {activeGroup ? (
+                <ul>{shown.map(renderHabit)}</ul>
+              ) : (
+                // All: arranged by group, then habits without one.
+                allSections.map((g) => {
+                  const paint = g.color ? dotPaint(g.color) : null;
                   return (
-                    <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
-                      <span
-                        aria-hidden
-                        className={cn("size-3 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
-                        style={paint?.style}
-                      />
-                      <Link
-                        href={overviewHref(h)}
-                        title="View its history"
-                        className="min-w-0 flex-1 truncate text-body underline-offset-2 hover:underline"
-                      >
-                        {h.title}
-                      </Link>
-                      {!activeGroup && group && (
-                        <span className="hidden max-w-32 shrink-0 truncate text-secondary text-text-secondary sm:inline">{group.name}</span>
-                      )}
-                      <IconButton
-                        label="Add on a date"
-                        icon={<CalendarPlus className="size-4" />}
-                        onClick={() => setScheduling(h)}
-                        className="pointer-fine:opacity-0 pointer-fine:group-hover/habit:opacity-100 pointer-fine:focus-visible:opacity-100"
-                      />
-                      <Menu
-                        items={[
-                          { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(h, today) },
-                          { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(h) },
-                          { label: "View history", icon: <ChartNoAxesColumn className="size-4" />, onSelect: () => router.push(overviewHref(h)) },
-                          { label: "Edit habit", icon: <Pencil className="size-4" />, onSelect: () => setEditing(h) },
-                          { label: "Delete habit", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(h) },
-                        ]}
-                        trigger={(p) => (
-                          <button
-                            {...p}
-                            type="button"
-                            aria-label={`Actions for habit "${h.title}"`}
-                            className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
-                          >
-                            <Ellipsis className="size-4" aria-hidden />
-                          </button>
-                        )}
-                      />
-                    </li>
+                    <div key={g.id} role="group" aria-label={g.name} className="mt-3 first:mt-1">
+                      <h3 className={cn("flex items-center gap-2 text-label text-text-secondary", allSections.length === 1 && g.id === "none" && "sr-only")}>
+                        <span
+                          aria-hidden
+                          className={cn("size-2 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
+                          style={paint?.style}
+                        />
+                        <span className="truncate">{g.name}</span>
+                        <span className="font-normal">{g.habits.length}</span>
+                      </h3>
+                      <ul>{g.habits.map(renderHabit)}</ul>
+                    </div>
                   );
-                })}
-              </ul>
+                })
+              )}
               <AddHabit onAdd={(title) => createHabit(title, activeGroup?.id ?? null)} />
             </section>
           </div>
