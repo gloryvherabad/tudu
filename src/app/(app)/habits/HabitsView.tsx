@@ -213,7 +213,7 @@ export function HabitsView() {
           <p className="mb-4 text-secondary text-text-secondary">
             When adding a task, type / and the first letters of a habit to add it in one step.
           </p>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
+          <div className="space-y-4">
             <HabitTabs
               active={tab}
               onSelect={setActiveTab}
@@ -226,7 +226,7 @@ export function HabitsView() {
               role="tabpanel"
               id={panelId(tab)}
               aria-labelledby={tabId(tab)}
-              className="min-w-0 flex-1"
+              className="min-w-0"
             >
               <div className="flex items-center justify-between gap-2">
                 <h2 className="min-w-0 truncate text-subheading">{activeGroup ? activeGroup.name : "All habits"}</h2>
@@ -440,15 +440,15 @@ const panelId = (id: string) => `habit-panel-${id}`;
 type TabItem = { id: string; name: string; count: number; color?: CategoryColor };
 
 /**
- * Vertical tabs: All, then one per group. On narrow screens the same tabs
- * become a row that scrolls sideways, so the habits keep the full width.
+ * Pill tabs in a row: All, then one per group. The row scrolls sideways when
+ * there are more groups than fit.
  */
 function HabitTabs({ tabs, active, onSelect }: { tabs: TabItem[]; active: string; onSelect: (id: string) => void }) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   // Arrow keys move between tabs; only the selected one is in the tab order.
   const onKeyDown = (e: React.KeyboardEvent) => {
-    const keys: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+    const keys: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
     const i = tabs.findIndex((t) => t.id === active);
     let next = keys[e.key] !== undefined ? (i + keys[e.key] + tabs.length) % tabs.length : -1;
     if (e.key === "Home") next = 0;
@@ -463,9 +463,8 @@ function HabitTabs({ tabs, active, onSelect }: { tabs: TabItem[]; active: string
     <div
       role="tablist"
       aria-label="Habit groups"
-      aria-orientation="vertical"
       onKeyDown={onKeyDown}
-      className="flex gap-1 overflow-x-auto rounded-lg bg-surface p-1 sm:w-48 sm:shrink-0 sm:flex-col sm:overflow-visible"
+      className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((t) => {
         const selected = t.id === active;
@@ -484,13 +483,15 @@ function HabitTabs({ tabs, active, onSelect }: { tabs: TabItem[]; active: string
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(t.id)}
             className={cn(
-              "flex min-h-touch shrink-0 items-center gap-2 rounded-md px-3 text-left text-body whitespace-nowrap sm:w-full",
-              selected ? "bg-bg font-medium shadow-[inset_0_0_0_1px_var(--color-border)]" : "text-text-secondary hover:bg-hover hover:text-text",
+              "inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-secondary font-medium",
+              selected
+                ? "border-primary bg-primary text-on-primary"
+                : "border-border bg-bg text-text-secondary hover:bg-hover hover:text-text",
             )}
           >
             {paint && <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", paint.className)} style={paint.style} />}
-            <span className="min-w-0 truncate sm:flex-1">{t.name}</span>
-            <span className="shrink-0 text-secondary font-normal text-text-secondary">{t.count}</span>
+            {t.name}
+            <span className={cn("font-normal", selected ? "opacity-70" : "text-text-disabled")}>{t.count}</span>
           </button>
         );
       })}

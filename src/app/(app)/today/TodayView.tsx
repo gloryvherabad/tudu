@@ -209,16 +209,12 @@ export function TodayView() {
         actions={switcher}
       />
       {dialog}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <CalendarNav
-          unit={view}
-          onPrev={() => step(-1)}
-          onNext={() => step(1)}
-          onToday={() => go({ date: today })}
-          onPrevYear={view === "month" ? () => go({ date: addMonths(date, -12) }) : undefined}
-          onNextYear={view === "month" ? () => go({ date: addMonths(date, 12) }) : undefined}
-        />
-      </div>
+      {/* Month navigation lives in the month picker. On wide screens the week has its own arrows beside the day headings. */}
+      {view === "week" && (
+        <div className="mb-4 lg:hidden">
+          <CalendarNav unit="week" onPrev={() => step(-1)} onNext={() => step(1)} onToday={() => go({ date: today })} />
+        </div>
+      )}
 
       {view === "week" &&
         (loading ? (
