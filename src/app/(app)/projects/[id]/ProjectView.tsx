@@ -66,7 +66,7 @@ export function ProjectView({ id }: { id: string }) {
       .single();
     if (error) {
       if (imageFile) void removeProjectImage(supabase, image_url);
-      return error.code === "23505" ? "You already have a project with that name." : "Couldn't save the project. Try again.";
+      return error.code === "23505" ? "You already have a goal with that name." : "Couldn't save the goal. Try again.";
     }
     if (project?.image_url && project.image_url !== image_url) void removeProjectImage(supabase, project.image_url);
     setProject(data as Project);
@@ -79,10 +79,10 @@ export function ProjectView({ id }: { id: string }) {
     const { error } = await supabase.from("projects").delete().eq("id", id);
     setDeleteBusy(false);
     if (error) {
-      toast({ message: "Couldn't delete the project. Try again.", tone: "error" });
+      toast({ message: "Couldn't delete the goal. Try again.", tone: "error" });
       return;
     }
-    toast({ message: `Deleted "${project?.name ?? "project"}". Its tasks moved to the Inbox.` });
+    toast({ message: `Deleted "${project?.name ?? "goal"}". Its tasks moved to the Inbox.` });
     router.push("/projects");
   };
 
@@ -92,7 +92,7 @@ export function ProjectView({ id }: { id: string }) {
       className="mb-4 inline-flex items-center gap-1 text-secondary text-text-secondary hover:text-text"
     >
       <ChevronLeft className="size-4" aria-hidden />
-      My Projects
+      My Goals
     </Link>
   );
 
@@ -100,7 +100,7 @@ export function ProjectView({ id }: { id: string }) {
     return (
       <>
         {back}
-        <p className="text-body text-text-secondary">This project doesn&apos;t exist or was deleted.</p>
+        <p className="text-body text-text-secondary">This goal doesn&apos;t exist or was deleted.</p>
       </>
     );
   }
@@ -109,20 +109,20 @@ export function ProjectView({ id }: { id: string }) {
     <>
       {back}
       <PageHeader
-        title={project?.name ?? "Project"}
+        title={project?.name ?? "Goal"}
         subtitle={!loading && `${open} open · ${done} done`}
         actions={
           project && (
             <Menu
               items={[
-                { label: "Edit project", icon: <Pencil className="size-4" />, onSelect: () => setRenaming(true) },
-                { label: "Delete project", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(true) },
+                { label: "Edit goal", icon: <Pencil className="size-4" />, onSelect: () => setRenaming(true) },
+                { label: "Delete goal", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(true) },
               ]}
               trigger={(p) => (
                 <button
                   {...p}
                   type="button"
-                  aria-label="Project actions"
+                  aria-label="Goal actions"
                   className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
                 >
                   <Ellipsis className="size-4" aria-hidden />
@@ -148,13 +148,13 @@ export function ProjectView({ id }: { id: string }) {
         description={
           tasks.length > 0
             ? `Its ${tasks.length} ${tasks.length === 1 ? "task moves" : "tasks move"} to the Inbox. No tasks are deleted.`
-            : "This project has no tasks."
+            : "This goal has no tasks."
         }
         footer={
           <>
             <Button onClick={() => setDeleting(false)}>Cancel</Button>
             <Button variant="danger" loading={deleteBusy} onClick={deleteProject}>
-              Delete project
+              Delete goal
             </Button>
           </>
         }

@@ -43,7 +43,7 @@ export function ProjectsView() {
     if (error) {
       // 42P01 / PGRST205: the projects table doesn't exist yet.
       if (error.code === "42P01" || error.code === "PGRST205") setSetupNeeded(true);
-      else toast({ message: "Couldn't load your projects. Try refreshing.", tone: "error" });
+      else toast({ message: "Couldn't load your goals. Try refreshing.", tone: "error" });
       return;
     }
     setProjects(data as Project[]);
@@ -64,12 +64,12 @@ export function ProjectsView() {
     let image_url = fields.image_url;
     if (imageFile) {
       image_url = await uploadProjectImage(supabase, profile.id, imageFile);
-      if (!image_url) return "Couldn't upload the image. Try again, or create the project without one.";
+      if (!image_url) return "Couldn't upload the image. Try again, or create the goal without one.";
     }
     const { data, error } = await supabase.from("projects").insert({ ...fields, image_url }).select().single();
     if (error) {
       if (imageFile) void removeProjectImage(supabase, image_url);
-      return error.code === "23505" ? "You already have a project with that name." : "Couldn't create the project. Try again.";
+      return error.code === "23505" ? "You already have a goal with that name." : "Couldn't create the goal. Try again.";
     }
     setProjects([data as Project, ...projects]);
     toast({ message: `Created "${(data as Project).name}"` });
@@ -92,7 +92,7 @@ export function ProjectsView() {
       .single();
     if (error) {
       if (imageFile) void removeProjectImage(supabase, image_url);
-      return error.code === "23505" ? "You already have a project with that name." : "Couldn't save the project. Try again.";
+      return error.code === "23505" ? "You already have a goal with that name." : "Couldn't save the goal. Try again.";
     }
     if (project.image_url && project.image_url !== image_url) void removeProjectImage(supabase, project.image_url);
     setProjects((list) => list.map((x) => (x.id === project.id ? (data as Project) : x)));
@@ -113,12 +113,12 @@ export function ProjectsView() {
   return (
     <>
       <PageHeader
-        title="My Projects"
+        title="My Goals"
         actions={
           !setupNeeded && (
             <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
               <Plus className="size-4" aria-hidden />
-              New project
+              New goal
             </Button>
           )
         }
@@ -128,17 +128,17 @@ export function ProjectsView() {
         <TaskListSkeleton />
       ) : setupNeeded ? (
         <p role="alert" className="text-body text-text-secondary">
-          Projects need a one-time database update. In Supabase, run{" "}
+          Goals need a one-time database update. In Supabase, run{" "}
           <code className="text-text">supabase/migrations/0007_projects.sql</code> in the SQL Editor, then refresh.
         </p>
       ) : projects.length === 0 ? (
         <EmptyState
           icon={<FolderKanban className="size-8" />}
-          title="No projects yet"
-          description="Create a project, then add its tasks. Each task records when you created it and when you completed it."
+          title="No goals yet"
+          description="Create a goal, then add its tasks. Each task records when you created it and when you completed it."
           action={
             <Button variant="primary" onClick={() => setCreating(true)}>
-              Create a project
+              Create a goal
             </Button>
           }
         />
@@ -206,7 +206,7 @@ export function ProjectsView() {
                   )}
                   <Menu
                     items={[
-                      { label: "Edit project", icon: <Pencil className="size-4" />, onSelect: () => setEditing(p) },
+                      { label: "Edit goal", icon: <Pencil className="size-4" />, onSelect: () => setEditing(p) },
                       ...(p.image_url
                         ? [{ label: "Remove image", icon: <ImageOff className="size-4" />, onSelect: () => void removeImage(p) }]
                         : []),

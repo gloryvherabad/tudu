@@ -7,7 +7,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { MAX_IMAGE_BYTES, type ProjectFormValues } from "@/lib/projects";
 import type { Project } from "@/lib/types";
 
-/** Create a project, or edit its name, image and target date. */
+/** Create a goal, or edit its name, image and target date. */
 export function ProjectFormDialog({
   open,
   project,
@@ -65,7 +65,7 @@ export function ProjectFormDialog({
   const save = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setError("Give the project a name.");
+      setError("Give the goal a name.");
       return;
     }
     setSaving(true);
@@ -83,12 +83,12 @@ export function ProjectFormDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={project ? "Edit project" : "New project"}
+      title={project ? "Edit goal" : "New goal"}
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" loading={saving} onClick={save}>
-            {project ? "Save changes" : "Create project"}
+            {project ? "Save changes" : "Create goal"}
           </Button>
         </>
       }
@@ -102,7 +102,7 @@ export function ProjectFormDialog({
       >
         <div>
           <label htmlFor={nameId} className="block text-label text-text-secondary">
-            Project name
+            Goal name
           </label>
           <input
             id={nameId}
