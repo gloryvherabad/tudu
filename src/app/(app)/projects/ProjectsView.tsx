@@ -190,7 +190,7 @@ export function ProjectsView() {
                     <span className="w-9 shrink-0 text-right text-secondary text-text-secondary">{pct}%</span>
                   </div>
                   <p className="mt-2 text-secondary text-text-secondary">
-                    {c.open} open · {c.done} done
+                    {total} {total === 1 ? "task" : "tasks"} · {c.done} done
                   </p>
                 </Link>
                 <div className="absolute right-5 top-5 flex items-center gap-1">
