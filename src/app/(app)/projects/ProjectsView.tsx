@@ -192,9 +192,6 @@ export function ProjectsView() {
                   <p className="mt-2 text-secondary text-text-secondary">
                     {c.open} open · {c.done} done
                   </p>
-                  <span className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary text-secondary font-medium text-on-primary">
-                    Open
-                  </span>
                 </Link>
                 <div className="absolute right-5 top-5">
                   <Menu
