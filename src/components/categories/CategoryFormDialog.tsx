@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { Check, Pipette } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { cn } from "@/lib/cn";
-import { CATEGORY_COLORS, PRESET_COLORS, isHexColor } from "@/lib/categories";
+import { ColorPicker } from "@/components/ui/ColorPicker";
 import type { Category, CategoryColor } from "@/lib/types";
 
 
@@ -15,6 +13,7 @@ export function CategoryFormDialog({
   category,
   onClose,
   onSave,
+  noun = "category",
 }: {
   open: boolean;
   /** null = create a new category */
@@ -22,6 +21,8 @@ export function CategoryFormDialog({
   onClose: () => void;
   /** Returns an error message to show, or null on success. */
   onSave: (name: string, color: CategoryColor) => Promise<string | null>;
+  /** What to call it in the dialog: "category" (default) or "group". */
+  noun?: string;
 }) {
   const [name, setName] = useState("");
   const [color, setColor] = useState<CategoryColor>("blue");
@@ -40,7 +41,7 @@ export function CategoryFormDialog({
   const save = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setError("Give the category a name.");
+      setError(`Give the ${noun} a name.`);
       return;
     }
     setSaving(true);
@@ -53,12 +54,12 @@ export function CategoryFormDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={category ? "Edit category" : "New category"}
+      title={category ? `Edit ${noun}` : `New ${noun}`}
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" loading={saving} onClick={save}>
-            {category ? "Save changes" : "Create category"}
+            {category ? "Save changes" : `Create ${noun}`}
           </Button>
         </>
       }
@@ -91,71 +92,8 @@ export function CategoryFormDialog({
           </p>
         )}
 
-        <p className="mt-4 text-label text-text-secondary" id={`${nameId}-color`}>
-          Color
-        </p>
-        <div role="radiogroup" aria-labelledby={`${nameId}-color`} className="mt-2 flex flex-wrap gap-2">
-          {PRESET_COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={color === c}
-              aria-label={CATEGORY_COLORS[c].label}
-              onClick={() => setColor(c)}
-              className={cn(
-                "inline-flex size-9 items-center justify-center rounded-full border",
-                color === c ? "border-primary" : "border-transparent hover:border-border-strong",
-              )}
-            >
-              <span className={cn("inline-flex size-6 items-center justify-center rounded-full text-text", CATEGORY_COLORS[c].dot)}>
-                {color === c && <Check className="size-3.5" strokeWidth={3} aria-hidden />}
-              </span>
-            </button>
-          ))}
-
-          {/* Any color: opens the device's color picker. */}
-          <label
-            className={cn(
-              "relative inline-flex size-9 cursor-pointer items-center justify-center rounded-full border focus-within:outline focus-within:outline-1 focus-within:outline-offset-2 focus-within:outline-primary",
-              isHexColor(color) ? "border-primary" : "border-transparent hover:border-border-strong",
-            )}
-            title="Pick any color"
-          >
-            <span
-              className={cn(
-                "inline-flex size-6 items-center justify-center rounded-full ring-1 ring-inset ring-border-strong",
-                isHexColor(color) ? (lightOn(color) ? "text-text" : "text-on-primary") : "bg-surface text-text-secondary",
-              )}
-              style={isHexColor(color) ? { backgroundColor: color } : undefined}
-            >
-              {isHexColor(color) ? (
-                <Check className="size-3.5" strokeWidth={3} aria-hidden />
-              ) : (
-                <Pipette className="size-3.5" aria-hidden />
-              )}
-            </span>
-            <input
-              type="color"
-              role="radio"
-              aria-checked={isHexColor(color)}
-              aria-label={isHexColor(color) ? `Custom color ${color.toUpperCase()}` : "Pick any color"}
-              value={isHexColor(color) ? color : "#a3c4f3"}
-              onChange={(e) => setColor(e.target.value as CategoryColor)}
-              className="absolute inset-0 size-full cursor-pointer opacity-0"
-            />
-          </label>
-        </div>
-        {isHexColor(color) && (
-          <p className="mt-2 text-secondary text-text-secondary">Custom color {color.toUpperCase()}</p>
-        )}
+        <ColorPicker value={color} onChange={setColor} className="mt-4" />
       </form>
     </Dialog>
   );
-}
-
-/** True when dark text reads well on this color. */
-function lightOn(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b >= 0.5;
 }

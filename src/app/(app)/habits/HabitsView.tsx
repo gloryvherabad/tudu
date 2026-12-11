@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { CalendarDays, CalendarPlus, ChartNoAxesColumn, ChevronRight, Ellipsis, Pencil, Plus, Repeat, Tag, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { CalendarDays, CalendarPlus, ChartNoAxesColumn, Ellipsis, Pencil, Plus, Repeat, Tag, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
@@ -25,7 +25,8 @@ const sortByTitle = (hs: Habit[]) => [...hs].sort((a, b) => a.title.localeCompar
 
 /**
  * Manage habits (reusable tasks you can add from the "/" menu) and the
- * categories they, and your tasks, are grouped by.
+ * groups they are organized into. Groups are the same categories your tasks
+ * use; they show up here as vertical tabs.
  */
 export function HabitsView() {
   const { supabase, categories, setCategories, habits, setHabits, today } = useApp();
@@ -38,6 +39,7 @@ export function HabitsView() {
   const [editingCategory, setEditingCategory] = useState<Category | null | undefined>(undefined); // undefined = closed, null = new
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
   const [categoryDeleteBusy, setCategoryDeleteBusy] = useState(false);
+  const [activeTab, setActiveTab] = useState<string>(ALL); // ALL, or a category id
 
   const saveCategory = async (name: string, color: CategoryColor): Promise<string | null> => {
     const req = editingCategory
@@ -45,11 +47,12 @@ export function HabitsView() {
       : supabase.from("categories").insert({ name, color }).select().single();
     const { data, error } = await req;
     if (error) {
-      return error.code === "23505" ? "You already have a category with that name." : error.code === "23514" ? "Custom colors need a one-time database update (migration 0008). Pick a preset for now." : "Couldn't save the category. Try again.";
+      return error.code === "23505" ? "You already have a group with that name." : error.code === "23514" ? "Custom colors need a one-time database update (migration 0008). Pick a preset for now." : "Couldn't save the group. Try again.";
     }
     const saved = data as Category;
     setCategories([...categories.filter((c) => c.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)));
-    toast({ message: editingCategory ? "Category updated" : `Created "${saved.name}"` });
+    toast({ message: editingCategory ? "Group updated" : `Created "${saved.name}"` });
+    if (!editingCategory) setActiveTab(saved.id); // a new group opens on its own tab
     setEditingCategory(undefined);
     return null;
   };
@@ -61,20 +64,28 @@ export function HabitsView() {
     const { error } = await supabase.from("categories").delete().eq("id", gone.id);
     setCategoryDeleteBusy(false);
     if (error) {
-      toast({ message: "Couldn't delete the category. Try again.", tone: "error" });
+      toast({ message: "Couldn't delete the group. Try again.", tone: "error" });
       return;
     }
     setCategories(categories.filter((c) => c.id !== gone.id));
     setHabits(habits.map((h) => (h.category_id === gone.id ? { ...h, category_id: null } : h)));
-    toast({ message: `Deleted "${gone.name}". Its habits and tasks are now uncategorized.` });
+    if (activeTab === gone.id) setActiveTab(ALL);
+    toast({ message: `Deleted "${gone.name}". Its habits and tasks are now ungrouped.` });
     setDeletingCategory(null);
   };
 
-  const saveHabit = async (title: string, category_id: string | null): Promise<string | null> => {
-    const req = editing
-      ? supabase.from("habits").update({ title, category_id }).eq("id", editing.id).select().single()
-      : supabase.from("habits").insert({ title, category_id }).select().single();
-    const { data, error } = await req;
+  const saveHabit = async (title: string, color: CategoryColor | null, category_id: string | null): Promise<string | null> => {
+    const write = (row: Record<string, unknown>) =>
+      editing
+        ? supabase.from("habits").update(row).eq("id", editing.id).select().single()
+        : supabase.from("habits").insert(row).select().single();
+    let { data, error } = await write({ title, category_id, color });
+    // Before migration 0015 there's no color column: save the habit without it.
+    let colorSkipped = false;
+    if (error?.code === "PGRST204") {
+      colorSkipped = true;
+      ({ data, error } = await write({ title, category_id }));
+    }
     if (error) {
       return error.code === "23505"
         ? "You already have a habit with that name."
@@ -95,7 +106,9 @@ export function HabitsView() {
         .select("id");
       synced = rows?.length ?? 0;
     }
-    toast({
+    if (colorSkipped) {
+      toast({ message: "Saved without the color. Run migration 0015 in Supabase to turn on habit colors.", tone: "error" });
+    } else toast({
       message: editing
         ? synced > 0
           ? `Habit updated, along with ${synced} ${synced === 1 ? "task" : "tasks"} from it`
@@ -106,25 +119,11 @@ export function HabitsView() {
     return null;
   };
 
-  // Every category with its habits, in name order; Uncategorized last, only when it has habits.
-  const groups = [
-    ...categories.map((c) => ({
-      id: c.id,
-      category: c as Category | null,
-      name: c.name,
-      dot: dotPaint(c.color).className,
-      dotStyle: dotPaint(c.color).style,
-      habits: habits.filter((h) => h.category_id === c.id),
-    })),
-    {
-      id: "none",
-      category: null,
-      name: "Uncategorized",
-      dot: "border border-text-disabled",
-      dotStyle: undefined,
-      habits: habits.filter((h) => !h.category_id || !categories.some((c) => c.id === h.category_id)),
-    },
-  ].filter((g) => g.category || g.habits.length > 0);
+  // Tabs: All, then one per group. Habits without a group only show under All.
+  const activeGroup = categories.find((c) => c.id === activeTab) ?? null;
+  const tab = activeGroup ? activeGroup.id : ALL;
+  const countIn = (id: string) => habits.filter((h) => h.category_id === id).length;
+  const shown = activeGroup ? habits.filter((h) => h.category_id === activeGroup.id) : habits;
 
   /** A habit's place on the overview page. */
   const overviewHref = (h: Habit) => `/habits/overview#habit-${h.id}`;
@@ -192,7 +191,7 @@ export function HabitsView() {
             </Link>
             <Button size="sm" onClick={() => setEditingCategory(null)}>
               <Tag className="size-4" aria-hidden />
-              <span className="max-sm:sr-only">New category</span>
+              <span className="max-sm:sr-only">New group</span>
             </Button>
             <Button variant="primary" size="sm" onClick={() => setEditing(null)}>
               <Plus className="size-4" aria-hidden />
@@ -215,85 +214,104 @@ export function HabitsView() {
         />
       ) : (
         <>
-          <p className="mb-3 text-secondary text-text-secondary">
+          <p className="mb-4 text-secondary text-text-secondary">
             When adding a task, type / and the first letters of a habit to add it in one step.
           </p>
-          {groups.map((g) => (
-            <CategorySection
-              key={g.id}
-              id={g.id}
-              heading={
-                <>
-                  <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", g.dot)} style={g.dotStyle} />
-                  <span className="truncate">{g.name}</span>
-                  <span className="shrink-0 text-secondary font-normal text-text-secondary">{g.habits.length}</span>
-                </>
-              }
-              menu={
-                g.category && (
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
+            <HabitTabs
+              active={tab}
+              onSelect={setActiveTab}
+              tabs={[
+                { id: ALL, name: "All", count: habits.length },
+                ...categories.map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
+              ]}
+            />
+            <section
+              role="tabpanel"
+              id={panelId(tab)}
+              aria-labelledby={tabId(tab)}
+              className="min-w-0 flex-1"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="min-w-0 truncate text-subheading">{activeGroup ? activeGroup.name : "All habits"}</h2>
+                {activeGroup && (
                   <Menu
                     items={[
-                      { label: "Edit name and color", icon: <Pencil className="size-4" />, onSelect: () => setEditingCategory(g.category) },
-                      { label: "Delete category", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeletingCategory(g.category) },
+                      { label: "Edit name and color", icon: <Pencil className="size-4" />, onSelect: () => setEditingCategory(activeGroup) },
+                      { label: "Delete group", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeletingCategory(activeGroup) },
                     ]}
                     trigger={(p) => (
                       <button
                         {...p}
                         type="button"
-                        aria-label={`Actions for category "${g.name}"`}
+                        aria-label={`Actions for group "${activeGroup.name}"`}
                         className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
                       >
                         <Ellipsis className="size-4" aria-hidden />
                       </button>
                     )}
                   />
-                )
-              }
-            >
-              {g.habits.length === 0 && <p className="py-1.5 text-secondary text-text-secondary">No habits yet</p>}
+                )}
+              </div>
+              {shown.length === 0 && (
+                <p className="py-1.5 text-secondary text-text-secondary">
+                  {activeGroup ? "No habits in this group yet" : "No habits yet"}
+                </p>
+              )}
               <ul>
-                {g.habits.map((h) => (
-                  <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
-                    <Repeat className="size-4 shrink-0 text-text-secondary" aria-hidden />
-                    <Link
-                      href={overviewHref(h)}
-                      title="View its history"
-                      className="min-w-0 flex-1 truncate text-body underline-offset-2 hover:underline"
-                    >
-                      {h.title}
-                    </Link>
-                    <IconButton
-                      label="Add on a date"
-                      icon={<CalendarPlus className="size-4" />}
-                      onClick={() => setScheduling(h)}
-                      className="pointer-fine:opacity-0 pointer-fine:group-hover/habit:opacity-100 pointer-fine:focus-visible:opacity-100"
-                    />
-                    <Menu
-                      items={[
-                        { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(h, today) },
-                        { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(h) },
-                        { label: "View history", icon: <ChartNoAxesColumn className="size-4" />, onSelect: () => router.push(overviewHref(h)) },
-                        { label: "Edit habit", icon: <Pencil className="size-4" />, onSelect: () => setEditing(h) },
-                        { label: "Delete habit", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(h) },
-                      ]}
-                      trigger={(p) => (
-                        <button
-                          {...p}
-                          type="button"
-                          aria-label={`Actions for habit "${h.title}"`}
-                          className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
-                        >
-                          <Ellipsis className="size-4" aria-hidden />
-                        </button>
+                {shown.map((h) => {
+                  const group = categories.find((c) => c.id === h.category_id);
+                  const dot = h.color ?? group?.color;
+                  const paint = dot ? dotPaint(dot) : null;
+                  return (
+                    <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
+                      <span
+                        aria-hidden
+                        className={cn("size-3 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
+                        style={paint?.style}
+                      />
+                      <Link
+                        href={overviewHref(h)}
+                        title="View its history"
+                        className="min-w-0 flex-1 truncate text-body underline-offset-2 hover:underline"
+                      >
+                        {h.title}
+                      </Link>
+                      {!activeGroup && group && (
+                        <span className="hidden max-w-32 shrink-0 truncate text-secondary text-text-secondary sm:inline">{group.name}</span>
                       )}
-                    />
-                  </li>
-                ))}
+                      <IconButton
+                        label="Add on a date"
+                        icon={<CalendarPlus className="size-4" />}
+                        onClick={() => setScheduling(h)}
+                        className="pointer-fine:opacity-0 pointer-fine:group-hover/habit:opacity-100 pointer-fine:focus-visible:opacity-100"
+                      />
+                      <Menu
+                        items={[
+                          { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(h, today) },
+                          { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(h) },
+                          { label: "View history", icon: <ChartNoAxesColumn className="size-4" />, onSelect: () => router.push(overviewHref(h)) },
+                          { label: "Edit habit", icon: <Pencil className="size-4" />, onSelect: () => setEditing(h) },
+                          { label: "Delete habit", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(h) },
+                        ]}
+                        trigger={(p) => (
+                          <button
+                            {...p}
+                            type="button"
+                            aria-label={`Actions for habit "${h.title}"`}
+                            className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
+                          >
+                            <Ellipsis className="size-4" aria-hidden />
+                          </button>
+                        )}
+                      />
+                    </li>
+                  );
+                })}
               </ul>
-              <AddHabit onAdd={(title) => createHabit(title, g.category?.id ?? null)} />
-            </CategorySection>
-          ))}
-
+              <AddHabit onAdd={(title) => createHabit(title, activeGroup?.id ?? null)} />
+            </section>
+          </div>
         </>
       )}
 
@@ -315,18 +333,19 @@ export function HabitsView() {
         category={editingCategory ?? null}
         onClose={() => setEditingCategory(undefined)}
         onSave={saveCategory}
+        noun="group"
       />
 
       <Dialog
         open={deletingCategory !== null}
         onClose={() => setDeletingCategory(null)}
         title={`Delete "${deletingCategory?.name ?? ""}"?`}
-        description="Its habits and tasks become uncategorized. Nothing is deleted."
+        description="Its habits and tasks become ungrouped. Nothing is deleted."
         footer={
           <>
             <Button onClick={() => setDeletingCategory(null)}>Cancel</Button>
             <Button variant="danger" loading={categoryDeleteBusy} onClick={deleteCategory}>
-              Delete category
+              Delete group
             </Button>
           </>
         }
@@ -336,6 +355,7 @@ export function HabitsView() {
         open={editing !== undefined}
         habit={editing ?? null}
         categories={categories}
+        defaultCategoryId={activeGroup?.id ?? null}
         onClose={() => setEditing(undefined)}
         onSave={saveHabit}
       />
@@ -417,49 +437,67 @@ function AddHabit({ onAdd }: { onAdd: (title: string) => Promise<boolean> }) {
   );
 }
 
+const ALL = "all";
+const tabId = (id: string) => `habit-tab-${id}`;
+const panelId = (id: string) => `habit-panel-${id}`;
+
+type TabItem = { id: string; name: string; count: number; color?: CategoryColor };
+
 /**
- * A category on the Habits page. Collapsed by default: click the heading to
- * open or close it.
+ * Vertical tabs: All, then one per group. On narrow screens the same tabs
+ * become a row that scrolls sideways, so the habits keep the full width.
  */
-function CategorySection({
-  id,
-  heading,
-  menu,
-  children,
-}: {
-  id: string;
-  heading: ReactNode;
-  menu?: ReactNode;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const panelId = `habits-${id}-panel`;
+function HabitTabs({ tabs, active, onSelect }: { tabs: TabItem[]; active: string; onSelect: (id: string) => void }) {
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  // Arrow keys move between tabs; only the selected one is in the tab order.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const keys: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+    const i = tabs.findIndex((t) => t.id === active);
+    let next = keys[e.key] !== undefined ? (i + keys[e.key] + tabs.length) % tabs.length : -1;
+    if (e.key === "Home") next = 0;
+    if (e.key === "End") next = tabs.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    onSelect(tabs[next].id);
+    refs.current[tabs[next].id]?.focus();
+  };
 
   return (
-    <section aria-labelledby={`habits-${id}`} className="group/cat mb-1">
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen(!open)}
-          className="flex min-h-touch min-w-0 flex-1 items-center gap-2 rounded-md text-left"
-        >
-          <ChevronRight
-            aria-hidden
-            className={cn("size-4 shrink-0 text-text-secondary transition-transform duration-150", open && "rotate-90")}
-          />
-          <h2 id={`habits-${id}`} className="flex min-w-0 items-center gap-2 text-subheading">
-            {heading}
-          </h2>
-        </button>
-        {menu}
-      </div>
-      {open && (
-        <div id={panelId} className="pb-3 pl-6">
-          {children}
-        </div>
-      )}
-    </section>
+    <div
+      role="tablist"
+      aria-label="Habit groups"
+      aria-orientation="vertical"
+      onKeyDown={onKeyDown}
+      className="flex gap-1 overflow-x-auto rounded-lg bg-surface p-1 sm:w-48 sm:shrink-0 sm:flex-col sm:overflow-visible"
+    >
+      {tabs.map((t) => {
+        const selected = t.id === active;
+        const paint = t.color ? dotPaint(t.color) : null;
+        return (
+          <button
+            key={t.id}
+            ref={(el) => {
+              refs.current[t.id] = el;
+            }}
+            type="button"
+            role="tab"
+            id={tabId(t.id)}
+            aria-selected={selected}
+            aria-controls={panelId(t.id)}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onSelect(t.id)}
+            className={cn(
+              "flex min-h-touch shrink-0 items-center gap-2 rounded-md px-3 text-left text-body whitespace-nowrap sm:w-full",
+              selected ? "bg-bg font-medium shadow-[inset_0_0_0_1px_var(--color-border)]" : "text-text-secondary hover:bg-hover hover:text-text",
+            )}
+          >
+            {paint && <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", paint.className)} style={paint.style} />}
+            <span className="min-w-0 truncate sm:flex-1">{t.name}</span>
+            <span className="shrink-0 text-secondary font-normal text-text-secondary">{t.count}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

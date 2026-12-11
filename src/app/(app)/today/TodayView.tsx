@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CircleCheck } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { CalendarNav, ViewSwitch, type CalendarViewName } from "@/components/calendar/CalendarHeader";
@@ -127,7 +126,7 @@ export function TodayView() {
     const openCount = allTasks.filter((t) => !t.is_completed).length;
     const isToday = date === today;
     return (
-      <>
+      <div data-wide>
         <PageHeader
           title={
             isToday ? (
@@ -142,7 +141,6 @@ export function TodayView() {
           subtitle={
             !loading && (
               <>
-                <CircleCheck className="size-4 shrink-0" aria-hidden />
                 <span className="whitespace-nowrap">
                   {openCount === 0 && allTasks.length > 0
                     ? "All done"
@@ -176,7 +174,7 @@ export function TodayView() {
             emptyText={isToday ? undefined : "Nothing scheduled for this day. Add a task below."}
           />
         )}
-      </>
+      </div>
     );
   }
 

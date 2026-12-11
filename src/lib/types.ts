@@ -36,6 +36,8 @@ export type Habit = {
   user_id: string;
   title: string;
   category_id: string | null;
+  /** Dot color. Missing until migration 0015; null for habits made before it. */
+  color?: CategoryColor | null;
   created_at: string;
 };
 
