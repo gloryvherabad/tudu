@@ -60,9 +60,9 @@ export function SearchView() {
       <PageHeader title="Search" />
       <SearchInput value={text} onValueChange={setText} placeholder="Search task titles" autoFocus />
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Filter label="Category" value={category} onChange={setCategory}>
-          <option value="">All categories</option>
-          <option value="none">Uncategorized</option>
+        <Filter label="Group" value={category} onChange={setCategory}>
+          <option value="">All groups</option>
+          <option value="none">Ungrouped</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}

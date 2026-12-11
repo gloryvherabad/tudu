@@ -147,7 +147,7 @@ export function TaskInput({
           aria-label="New task"
           value={value}
           maxLength={500}
-          placeholder={placeholder ?? (loadSuggestions ? "Task name, or / for a habit, category or saved task" : "Task name")}
+          placeholder={placeholder ?? (loadSuggestions ? "Task name, or / for a habit, group or saved task" : "Task name")}
           onChange={(e) => {
             // Typing "/work " picks the Work category and keeps only the task name.
             const prefixed = splitCategoryPrefix(e.target.value);
@@ -182,7 +182,7 @@ export function TaskInput({
           {categories.length > 0 ? (
             <div className="relative flex min-w-0 items-center">
               <label htmlFor={selectId} className="sr-only">
-                Category
+                Group
               </label>
               <span
                 aria-hidden
@@ -202,13 +202,13 @@ export function TaskInput({
                 }}
                 className="h-8 max-w-44 truncate rounded-md border border-border bg-bg pr-2 pl-6 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
               >
-                <option value="">No category</option>
+                <option value="">No group</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
                 ))}
-                <option value={ADD_CATEGORY}>+ Add category</option>
+                <option value={ADD_CATEGORY}>+ Add group</option>
               </select>
             </div>
           ) : (

@@ -13,7 +13,7 @@ export function CategoryFormDialog({
   category,
   onClose,
   onSave,
-  noun = "category",
+  noun = "group",
 }: {
   open: boolean;
   /** null = create a new category */
@@ -21,7 +21,7 @@ export function CategoryFormDialog({
   onClose: () => void;
   /** Returns an error message to show, or null on success. */
   onSave: (name: string, color: CategoryColor) => Promise<string | null>;
-  /** What to call it in the dialog: "category" (default) or "group". */
+  /** What to call it in the dialog: "group" (default) or "category". */
   noun?: string;
 }) {
   const [name, setName] = useState("");

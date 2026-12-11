@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
 import { Menu } from "@/components/ui/Menu";
 import { PillTabs, panelId, tabId } from "@/components/ui/PillTabs";
+import { QuickAddCard } from "@/components/ui/QuickAddCard";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { dotPaint } from "@/lib/categories";
@@ -120,7 +121,7 @@ export function HabitsView() {
     return null;
   };
 
-  // Tabs: All, one per group, then Uncategorized last. A tab with no habits is hidden.
+  // Tabs: All, one per group, then Ungrouped last. A tab with no habits is hidden.
   // If the open one empties out, fall back to All.
   const countIn = (id: string) => habits.filter((h) => h.category_id === id).length;
   const uncategorized = habits.filter((h) => !h.category_id || !categories.some((c) => c.id === h.category_id));
@@ -133,7 +134,7 @@ export function HabitsView() {
 
   // The All tab: habits without a group first, then one block per group in name order.
   const allSections = [
-    { id: UNCAT, name: "Uncategorized", color: undefined as CategoryColor | undefined, habits: uncategorized },
+    { id: UNCAT, name: "Ungrouped", color: undefined as CategoryColor | undefined, habits: uncategorized },
     ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, habits: habits.filter((h) => h.category_id === c.id) })),
   ].filter((g) => g.habits.length > 0);
 
@@ -280,7 +281,7 @@ export function HabitsView() {
               tabs={[
                 { id: ALL, name: "All", count: habits.length },
                 ...groupsWithHabits.map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
-                ...(showUncatTab ? [{ id: UNCAT, name: "Uncategorized", count: uncategorized.length }] : []),
+                ...(showUncatTab ? [{ id: UNCAT, name: "Ungrouped", count: uncategorized.length }] : []),
               ]}
             />
             <section
@@ -290,7 +291,7 @@ export function HabitsView() {
               className="min-w-0"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="min-w-0 truncate text-subheading">{activeGroup ? activeGroup.name : onUncat ? "Uncategorized" : "All habits"}</h2>
+                <h2 className="min-w-0 truncate text-subheading">{activeGroup ? activeGroup.name : onUncat ? "Ungrouped" : "All habits"}</h2>
                 {activeGroup && (
                   <Menu
                     items={[
@@ -337,7 +338,12 @@ export function HabitsView() {
                   );
                 })
               )}
-              <AddHabit onAdd={(title) => createHabit(title, activeGroup?.id ?? null)} />
+              <QuickAddCard
+                label="Add habit"
+                placeholder="Habit name"
+                defaultCategoryId={activeGroup?.id ?? null}
+                onAdd={createHabit}
+              />
             </section>
           </div>
         </>
@@ -403,65 +409,6 @@ export function HabitsView() {
         }
       />
     </>
-  );
-}
-
-/** "Add habit" at the end of an open category; turns into a field when clicked. */
-function AddHabit({ onAdd }: { onAdd: (title: string) => Promise<boolean> }) {
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState("");
-
-  const submit = async () => {
-    const title = value.trim();
-    if (!title) return;
-    setValue("");
-    if (!(await onAdd(title))) setValue(title);
-  };
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={cn(
-          "flex min-h-touch w-full items-center gap-3 rounded-md text-left text-body text-text-secondary hover:text-text",
-        )}
-      >
-        <Plus className="size-4 shrink-0" aria-hidden />
-        Add habit
-      </button>
-    );
-  }
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-      className="flex min-h-touch items-center gap-3"
-    >
-      <Repeat className="size-4 shrink-0 text-text-secondary" aria-hidden />
-      <input
-        autoFocus
-        aria-label="New habit"
-        value={value}
-        maxLength={500}
-        placeholder="Habit name, then Enter"
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            setValue("");
-            setOpen(false);
-          }
-        }}
-        onBlur={() => {
-          void submit();
-          setOpen(false);
-        }}
-        className="h-9 min-w-0 flex-1 rounded-md border border-border-strong bg-bg px-2 text-body focus:border-primary focus:outline-none"
-      />
-    </form>
   );
 }
 

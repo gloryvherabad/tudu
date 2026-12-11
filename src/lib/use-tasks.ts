@@ -23,7 +23,7 @@ export type TaskQuery =
   | {
       kind: "search";
       text: string;
-      /** category id, "none" for Uncategorized, or undefined for all */
+      /** category id, "none" for Ungrouped, or undefined for all */
       category?: string;
       status?: "open" | "done";
       when?: "undated" | "past" | "today" | "upcoming";

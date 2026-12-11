@@ -34,7 +34,7 @@ export function HabitOverviewView() {
     {
       id: "none",
       category: undefined,
-      name: "Uncategorized",
+      name: "Ungrouped",
       habits: habits.filter((h) => !h.category_id || !categories.some((c) => c.id === h.category_id)),
     },
   ].filter((g) => g.habits.length > 0);
@@ -59,7 +59,7 @@ export function HabitOverviewView() {
                   className="h-9 appearance-none rounded-md border border-border-strong bg-bg pr-8 pl-3 text-secondary font-medium text-text hover:bg-hover focus:border-primary focus:outline-none"
                 >
                   <option value="habit">Habit</option>
-                  <option value="category">Category</option>
+                  <option value="category">Group</option>
                 </select>
                 <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2" aria-hidden />
               </span>
