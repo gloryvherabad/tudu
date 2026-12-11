@@ -169,7 +169,7 @@ export function ProjectsView() {
                       <>
                         <CalendarDays className="size-3.5 shrink-0" aria-hidden />
                         <span className="truncate">
-                          Target {formatShort(p.target_date)} · {left.text}
+                          Target {formatShort(p.target_date)}
                         </span>
                       </>
                     ) : (
@@ -193,7 +193,17 @@ export function ProjectsView() {
                     {c.open} open · {c.done} done
                   </p>
                 </Link>
-                <div className="absolute right-5 top-5">
+                <div className="absolute right-5 top-5 flex items-center gap-1">
+                  {left && (
+                    <span
+                      className={cn(
+                        "pointer-events-none rounded-full px-2.5 py-1 text-label font-medium text-white",
+                        left.overdue ? "bg-error" : "bg-black/50",
+                      )}
+                    >
+                      {left.text}
+                    </span>
+                  )}
                   <Menu
                     items={[
                       { label: "Edit project", icon: <Pencil className="size-4" />, onSelect: () => setEditing(p) },
@@ -206,7 +216,7 @@ export function ProjectsView() {
                         {...t}
                         type="button"
                         aria-label={`Actions for ${p.name}`}
-                        className="inline-flex size-9 items-center justify-center rounded-full bg-bg/90 text-text-secondary shadow-sm hover:bg-bg hover:text-text"
+                        className="inline-flex size-9 items-center justify-center rounded-full text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)] hover:bg-black/25"
                       >
                         <Ellipsis className="size-4" aria-hidden />
                       </button>
