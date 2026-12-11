@@ -114,7 +114,7 @@ export function TaskList({
   keepOrder?: boolean;
   emptyText?: string;
 }) {
-  const { today, profile, categories, habits, loadSuggestions } = useApp();
+  const { today, categories, habits, loadSuggestions } = useApp();
   const toast = useToast();
   const [rescheduling, setRescheduling] = useState<Task | null>(null);
   const [categorizing, setCategorizing] = useState<Task | null>(null);
