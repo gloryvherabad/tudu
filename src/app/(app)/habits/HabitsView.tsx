@@ -322,15 +322,15 @@ export function HabitsView() {
                 allSections.map((g) => {
                   const paint = g.color ? dotPaint(g.color) : null;
                   return (
-                    <div key={g.id} role="group" aria-label={g.name} className="mt-3 first:mt-1">
-                      <h3 className={cn("flex items-center gap-2 text-label text-text-secondary", allSections.length === 1 && g.id === UNCAT && "sr-only")}>
+                    <div key={g.id} role="group" aria-label={g.name} className="mt-6 first:mt-2">
+                      <h3 className={cn("flex items-center gap-2 text-subheading", allSections.length === 1 && g.id === UNCAT && "sr-only")}>
                         <span
                           aria-hidden
-                          className={cn("size-2 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
+                          className={cn("size-2.5 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
                           style={paint?.style}
                         />
                         <span className="truncate">{g.name}</span>
-                        <span className="font-normal">{g.habits.length}</span>
+                        <span className="shrink-0 text-secondary font-normal text-text-secondary">{g.habits.length}</span>
                       </h3>
                       <ul>{g.habits.map(renderHabit)}</ul>
                     </div>
