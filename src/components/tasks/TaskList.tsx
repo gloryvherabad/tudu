@@ -346,7 +346,7 @@ export function TaskList({
                         ]
                       : []),
                     {
-                      label: "Change category",
+                      label: "Change group",
                       icon: <Tag className="size-4" />,
                       onSelect: () => setCategorizing(t),
                     },

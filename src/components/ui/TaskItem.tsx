@@ -27,7 +27,7 @@ export type TaskItemProps = {
   onReschedule?: () => void;
   rescheduleLabel?: string;
   onDelete?: () => void;
-  /** Extra menu items (e.g. "Change category"). */
+  /** Extra menu items (e.g. "Change group"). */
   menuItems?: MenuItem[];
   /** Small marker next to the title, e.g. for tasks from Google Calendar. */
   indicator?: ReactNode;

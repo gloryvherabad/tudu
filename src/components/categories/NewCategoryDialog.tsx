@@ -5,7 +5,7 @@ import { useToast } from "@/components/ui/Toast";
 import type { Category, CategoryColor } from "@/lib/types";
 import { CategoryFormDialog } from "./CategoryFormDialog";
 
-/** Value of the "+ Add category" option in category selects. */
+/** Value of the "+ Add group" option in category selects. */
 export const ADD_CATEGORY = "__add_category__";
 
 /** Creates a category from anywhere (name and color), then hands it back so the caller can select it. */
@@ -13,7 +13,7 @@ export function NewCategoryDialog({
   open,
   onClose,
   onCreated,
-  noun = "category",
+  noun = "group",
 }: {
   open: boolean;
   onClose: () => void;

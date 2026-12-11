@@ -153,10 +153,10 @@ export function SlashMenu({
         <p className="px-2 py-2 text-secondary text-text-secondary">Loading saved tasks…</p>
       ) : matches.length === 0 ? (
         <p className="px-2 py-2 text-secondary text-text-secondary">
-          {filter ? emptyHint(value.slice(1).trim()) : "No categories or saved tasks yet. Type a name and press Enter."}
+          {filter ? emptyHint(value.slice(1).trim()) : "No groups or saved tasks yet. Type a name and press Enter."}
         </p>
       ) : (
-        <ul id={listId} role="listbox" aria-label="Habits, categories and saved tasks">
+        <ul id={listId} role="listbox" aria-label="Habits, groups and saved tasks">
           {matches.map((o, i) => {
             const common = {
               id: `${listId}-${i}`,
@@ -189,7 +189,7 @@ export function SlashMenu({
               return (
                 <li key={`cat-${o.category.id}`} {...common}>
                   <CategoryBadge name={o.category.name} color={o.category.color} className="text-body text-text" />
-                  <span className="shrink-0 text-label text-text-secondary">Category</span>
+                  <span className="shrink-0 text-label text-text-secondary">Group</span>
                 </li>
               );
             }
