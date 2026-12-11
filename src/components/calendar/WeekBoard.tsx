@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 import { cn } from "@/lib/cn";
-import { fillPaint } from "@/lib/categories";
+import { tonePaint } from "@/lib/categories";
 import { addDays, formatDate, type ISODate } from "@/lib/dates";
 import { formatTimeOfDay } from "@/lib/time";
 import { useApp } from "@/lib/app-context";
@@ -107,25 +107,27 @@ export function WeekBoard({
               <ul className="mt-2 flex flex-col gap-1">
                 {ordered.map((t) => {
                   const c = categories.find((cat) => cat.id === t.category_id);
-                  const fill = c ? fillPaint(c.color) : { className: "bg-surface" };
-                  return (
+                                    return (
                     <li
                       key={t.id}
-                      className={cn("flex items-start gap-1.5 rounded-md p-1.5", fill.className)}
-                      style={fill.style}
+                      className={cn("flex items-start gap-1.5 rounded-md p-1.5", c ? "tone-chip" : "bg-surface")}
+                      style={c ? tonePaint(c.color) : undefined}
                     >
                       <TaskCheck
                         checked={t.is_completed}
                         onChange={(v) => void actions.update(t, { is_completed: v })}
                         label={t.title}
                         size="sm"
+                        tinted={!!c}
                       />
                       <button
                         type="button"
                         onClick={() => onOpenDay(d)}
                         className={cn(
                           "min-w-0 flex-1 text-left text-secondary break-words",
-                          t.is_completed ? cn("text-text-disabled", d >= today && "line-through") : "text-text",
+                          t.is_completed
+                            ? cn(c ? "opacity-60" : "text-text-disabled", d >= today && "line-through")
+                            : !c && "text-text",
                         )}
                       >
                         {t.source === "google" && <GoogleIndicator className="mr-1 align-[-1px]" />}

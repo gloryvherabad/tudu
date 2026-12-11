@@ -2,7 +2,7 @@
 
 import { GoogleMark } from "@/components/ui/GoogleMark";
 import { cn } from "@/lib/cn";
-import { dotPaint, fillPaint } from "@/lib/categories";
+import { dotPaint, tonePaint } from "@/lib/categories";
 import { addDays, formatDate, type ISODate } from "@/lib/dates";
 import { formatTimeOfDay } from "@/lib/time";
 import { useApp } from "@/lib/app-context";
@@ -11,8 +11,8 @@ import type { Category, Task } from "@/lib/types";
 const MAX_CHIPS = 3;
 const MAX_DOTS = 4;
 
-/** Chip colors: filled with the category color, or neutral when uncategorized. */
-const chipColor = (c: Category | undefined) => (c ? `${fillPaint(c.color).className} text-text` : "bg-active text-text");
+/** Chip colors: a soft tint of the category color, or neutral when uncategorized. */
+const chipColor = (c: Category | undefined) => (c ? "tone-chip" : "bg-active text-text");
 
 /**
  * Full month grid. Each date shows its real tasks colored by category: small
@@ -125,7 +125,7 @@ export function MonthGrid({
                         chipColor(categoryOf(t)),
                         t.is_completed && cn("opacity-50", d >= today && "line-through"),
                       )}
-                      style={categoryOf(t) ? fillPaint(categoryOf(t)!.color).style : undefined}
+                      style={categoryOf(t) ? tonePaint(categoryOf(t)!.color) : undefined}
                     >
                       {t.source === "google" && <GoogleMark className="size-2.5 shrink-0" />}
                       {t.start_time && <span className="shrink-0">{formatTimeOfDay(t.start_time)}</span>}

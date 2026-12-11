@@ -10,6 +10,7 @@ export function TaskCheck({
   disabled,
   label,
   size = "md",
+  tinted = false,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -18,6 +19,8 @@ export function TaskCheck({
   label: string;
   /** "sm" is 15% smaller, for compact views like the week board. */
   size?: "sm" | "md";
+  /** Inside a "tone-chip": take the chip's ink color instead of the default. */
+  tinted?: boolean;
 }) {
   return (
     <button
@@ -32,9 +35,13 @@ export function TaskCheck({
         size === "sm" ? "size-[17px]" : "size-5",
         "transition-colors duration-150 ease-out",
         "after:absolute after:-inset-3 after:content-['']", // 44px hit area
-        checked
-          ? "border-primary bg-primary text-on-primary"
-          : "border-text-secondary text-transparent pointer-fine:hover:text-text-secondary",
+        tinted
+          ? checked
+            ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+            : "border-[var(--ink)] text-transparent pointer-fine:hover:text-[var(--ink)]"
+          : checked
+            ? "border-primary bg-primary text-on-primary"
+            : "border-text-secondary text-transparent pointer-fine:hover:text-text-secondary",
         "disabled:cursor-not-allowed disabled:opacity-60",
       )}
     >
