@@ -41,6 +41,15 @@ export type Habit = {
   created_at: string;
 };
 
+/** A task you repeat now and then (Lists page). */
+export type ListTask = {
+  id: string;
+  user_id: string;
+  title: string;
+  category_id: string | null;
+  created_at: string;
+};
+
 export type Project = {
   id: string;
   user_id: string;
@@ -60,6 +69,8 @@ export type Task = {
   project_id?: string | null;
   /** Habit the task was added from, so renaming the habit updates it. Missing until migration 0009. */
   habit_id?: string | null;
+  /** List task the task was added from, for its history. Missing until migration 0016. */
+  list_task_id?: string | null;
   title: string;
   /** Time of day ("HH:MM" or "HH:MM:SS"), or null when the task has no time. */
   start_time: string | null;
