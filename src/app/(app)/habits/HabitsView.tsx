@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CalendarDays, CalendarPlus, ChartNoAxesColumn, Ellipsis, Pencil, Plus, Repeat, Tag, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChartNoAxesColumn, Ellipsis, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
@@ -189,10 +189,6 @@ export function HabitsView() {
               <ChartNoAxesColumn className="size-4" aria-hidden />
               <span className="max-sm:sr-only">View overview</span>
             </Link>
-            <Button size="sm" onClick={() => setEditingCategory(null)}>
-              <Tag className="size-4" aria-hidden />
-              <span className="max-sm:sr-only">New group</span>
-            </Button>
             <Button variant="primary" size="sm" onClick={() => setEditing(null)}>
               <Plus className="size-4" aria-hidden />
               New habit
