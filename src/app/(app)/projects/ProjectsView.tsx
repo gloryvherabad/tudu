@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Ellipsis, FolderKanban, ImageOff, Pencil, Plus } from "lucide-react";
+import { CalendarDays, Ellipsis, ImageOff, Pencil, Plus, Trophy } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
 import { Button } from "@/components/ui/Button";
@@ -133,7 +133,7 @@ export function ProjectsView() {
         </p>
       ) : projects.length === 0 ? (
         <EmptyState
-          icon={<FolderKanban className="size-8" />}
+          icon={<Trophy className="size-8" />}
           title="No goals yet"
           description="Create a goal, then add its tasks. Each task records when you created it and when you completed it."
           action={
@@ -160,7 +160,7 @@ export function ProjectsView() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.image_url} alt="" className="size-full object-cover" />
                     ) : (
-                      <FolderKanban className="size-8" aria-hidden />
+                      <Trophy className="size-8" aria-hidden />
                     )}
                   </div>
                   <h2 className="mt-4 truncate text-subheading">{p.name}</h2>
@@ -190,7 +190,7 @@ export function ProjectsView() {
                     <span className="w-9 shrink-0 text-right text-secondary text-text-secondary">{pct}%</span>
                   </div>
                   <p className="mt-2 text-secondary text-text-secondary">
-                    {c.open} open · {c.done} done
+                    {total} {total === 1 ? "task" : "tasks"} · {c.done} done
                   </p>
                 </Link>
                 <div className="absolute right-5 top-5 flex items-center gap-1">
