@@ -199,7 +199,7 @@ export function WishlistView() {
   );
 
   return (
-    <div data-wide>
+    <div>
       <PageHeader title="Wishlist" actions={!setupNeeded && !loading && addButton} />
 
       {loading ? (
