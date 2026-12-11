@@ -244,7 +244,6 @@ export function TodayView() {
             today={today}
             tasks={calendarTasks}
             actions={actions}
-            onOpenDay={(d) => go({ view: "day", date: d })}
           />
         ))}
 

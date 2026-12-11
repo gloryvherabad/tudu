@@ -14,10 +14,12 @@ import { GoogleIndicator } from "@/components/ui/GoogleMark";
 import { SlashMenu, useSlashMenu, type SlashOption } from "@/components/ui/SlashMenu";
 import type { Task } from "@/lib/types";
 import type { TaskActions } from "@/lib/use-tasks";
+import { TaskEditDialog } from "@/components/tasks/TaskEditDialog";
+import { EventDetailsDialog } from "@/components/tasks/EventDetailsDialog";
 
 /**
  * The whole week side by side: one column per day with its tasks.
- * Tick tasks off right here; click a day's heading to open that day and add or edit tasks.
+ * Tick tasks off, add, edit or delete right here; click a task to edit it.
  * When the screen is too narrow for seven readable columns (phones, tablets),
  * the week scrolls sideways and starts at today.
  */
@@ -26,15 +28,14 @@ export function WeekBoard({
   today,
   tasks,
   actions,
-  onOpenDay,
 }: {
   weekStart: ISODate;
   today: ISODate;
   tasks: Task[];
   actions: TaskActions;
-  onOpenDay: (d: ISODate) => void;
 }) {
   const { categories } = useApp();
+  const [editing, setEditing] = useState<Task | null>(null);
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -63,12 +64,10 @@ export function WeekBoard({
               aria-label={formatDate(d, { weekday: "long", day: "numeric", month: "long" })}
               className="group/day min-h-48 min-w-0 snap-start"
             >
-              <button
-                type="button"
-                onClick={() => onOpenDay(d)}
+              <div
                 aria-current={isToday ? "date" : undefined}
                 className={cn(
-                  "flex w-full min-h-touch flex-col items-center justify-center rounded-md hover:bg-hover",
+                  "flex w-full min-h-touch flex-col items-center justify-center rounded-md",
                   d < today ? "text-text-disabled" : "text-text",
                 )}
               >
@@ -83,7 +82,7 @@ export function WeekBoard({
                 >
                   {formatDate(d, { day: "numeric" })}
                 </span>
-              </button>
+              </div>
 
               <ul className="mt-2 flex flex-col gap-1">
                 {ordered.map((t) => {
@@ -103,7 +102,7 @@ export function WeekBoard({
                       />
                       <button
                         type="button"
-                        onClick={() => onOpenDay(d)}
+                        onClick={() => setEditing(t)}
                         className={cn(
                           "min-w-0 flex-1 text-left text-secondary break-words",
                           t.is_completed ? cn("text-text-disabled", d >= today && "line-through") : "text-text",
@@ -125,6 +124,21 @@ export function WeekBoard({
           );
         })}
       </div>
+      <TaskEditDialog
+        task={editing && editing.source !== "google" ? editing : null}
+        onClose={() => setEditing(null)}
+        onSave={(patch) => (editing ? actions.update(editing, patch) : Promise.resolve(false))}
+        onDelete={() => editing && void actions.remove(editing)}
+      />
+      <EventDetailsDialog
+        task={editing && editing.source === "google" ? editing : null}
+        onClose={() => setEditing(null)}
+        onSave={(patch) => (editing ? actions.update(editing, patch) : Promise.resolve(false))}
+        onRemove={() => {
+          if (editing) void actions.remove(editing);
+          setEditing(null);
+        }}
+      />
     </div>
   );
 }
