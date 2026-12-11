@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { cn } from "@/lib/cn";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { CalendarNav, ViewSwitch, type CalendarViewName } from "@/components/calendar/CalendarHeader";
 import { useSourceFilter } from "@/components/calendar/CalendarSources";
@@ -210,17 +209,12 @@ export function TodayView() {
         actions={switcher}
       />
       {dialog}
-      {/* On wide screens the week has its own arrows beside the day headings. */}
-      <div className={cn("mb-4 flex flex-wrap items-center justify-between gap-2", view === "week" && "lg:hidden")}>
-        <CalendarNav
-          unit={view}
-          onPrev={() => step(-1)}
-          onNext={() => step(1)}
-          onToday={() => go({ date: today })}
-          onPrevYear={view === "month" ? () => go({ date: addMonths(date, -12) }) : undefined}
-          onNextYear={view === "month" ? () => go({ date: addMonths(date, 12) }) : undefined}
-        />
-      </div>
+      {/* Month navigation lives in the month picker. On wide screens the week has its own arrows beside the day headings. */}
+      {view === "week" && (
+        <div className="mb-4 lg:hidden">
+          <CalendarNav unit="week" onPrev={() => step(-1)} onNext={() => step(1)} onToday={() => go({ date: today })} />
+        </div>
+      )}
 
       {view === "week" &&
         (loading ? (
