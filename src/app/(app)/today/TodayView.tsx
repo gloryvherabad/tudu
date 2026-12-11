@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { MonthPicker } from "@/components/calendar/MonthPicker";
 import { CalendarNav, ViewSwitch, type CalendarViewName } from "@/components/calendar/CalendarHeader";
 import { useSourceFilter } from "@/components/calendar/CalendarSources";
 import { GoogleCalendarDialog } from "@/components/calendar/GoogleCalendarDialog";
@@ -191,24 +192,23 @@ export function TodayView() {
     <div data-wide>
       <PageHeader
         title={
-          view === "week" && relativeWeek ? (
+          view === "month" ? (
+            // The month title opens a drop-down calendar to jump to any date.
+            <MonthPicker date={date} today={today} onSelect={(d) => go({ date: d })} />
+          ) : relativeWeek ? (
             relativeWeek
           ) : (
-          <>
-            {/* A shorter title on phones so it stays on one line next to the switcher. */}
-            <span className="sm:hidden">
-              {view === "week" ? shortWeekLabel(weekStart) : formatDate(monthStart, { month: "short", year: "numeric" })}
-            </span>
-            <span className="max-sm:hidden">
-              {view === "week" ? weekLabel(weekStart) : formatDate(monthStart, { month: "long", year: "numeric" })}
-            </span>
-          </>
+            <>
+              {/* A shorter title on phones so it stays on one line next to the switcher. */}
+              <span className="sm:hidden">{shortWeekLabel(weekStart)}</span>
+              <span className="max-sm:hidden">{weekLabel(weekStart)}</span>
+            </>
           )
         }
         actions={switcher}
       />
       {dialog}
-      {/* Month navigation lives in the month picker. On wide screens the week has its own arrows beside the day headings. */}
+      {/* The month title is its own date picker. On wide screens the week has arrows beside the day headings. */}
       {view === "week" && (
         <div className="mb-4 lg:hidden">
           <CalendarNav unit="week" onPrev={() => step(-1)} onNext={() => step(1)} onToday={() => go({ date: today })} />
