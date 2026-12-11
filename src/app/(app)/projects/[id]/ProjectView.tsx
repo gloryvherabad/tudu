@@ -12,6 +12,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Menu } from "@/components/ui/Menu";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
+import { removeProjectImage, uploadProjectImage, type ProjectFormValues } from "@/lib/projects";
 import type { Project } from "@/lib/types";
 import { useTasks } from "@/lib/use-tasks";
 import { ProjectFormDialog } from "../ProjectFormDialog";
@@ -21,7 +22,7 @@ import { ProjectFormDialog } from "../ProjectFormDialog";
  * Completed tasks stay here instead of moving to a day.
  */
 export function ProjectView({ id }: { id: string }) {
-  const { supabase } = useApp();
+  const { supabase, profile } = useApp();
   const router = useRouter();
   const toast = useToast();
   const [project, setProject] = useState<Project | null | undefined>(undefined); // undefined = loading, null = not found
@@ -50,11 +51,24 @@ export function ProjectView({ id }: { id: string }) {
   const open = tasks.filter((t) => !t.is_completed).length;
   const done = tasks.length - open;
 
-  const rename = async (name: string): Promise<string | null> => {
-    const { data, error } = await supabase.from("projects").update({ name }).eq("id", id).select().single();
-    if (error) {
-      return error.code === "23505" ? "You already have a project with that name." : "Couldn't rename the project. Try again.";
+  const rename = async (values: ProjectFormValues): Promise<string | null> => {
+    const { imageFile, ...fields } = values;
+    let image_url = fields.image_url;
+    if (imageFile) {
+      image_url = await uploadProjectImage(supabase, profile.id, imageFile);
+      if (!image_url) return "Couldn't upload the image. Try again.";
     }
+    const { data, error } = await supabase
+      .from("projects")
+      .update({ ...fields, image_url })
+      .eq("id", id)
+      .select()
+      .single();
+    if (error) {
+      if (imageFile) void removeProjectImage(supabase, image_url);
+      return error.code === "23505" ? "You already have a project with that name." : "Couldn't save the project. Try again.";
+    }
+    if (project?.image_url && project.image_url !== image_url) void removeProjectImage(supabase, project.image_url);
     setProject(data as Project);
     setRenaming(false);
     return null;
@@ -101,7 +115,7 @@ export function ProjectView({ id }: { id: string }) {
           project && (
             <Menu
               items={[
-                { label: "Rename project", icon: <Pencil className="size-4" />, onSelect: () => setRenaming(true) },
+                { label: "Edit project", icon: <Pencil className="size-4" />, onSelect: () => setRenaming(true) },
                 { label: "Delete project", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(true) },
               ]}
               trigger={(p) => (

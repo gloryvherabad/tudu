@@ -44,6 +44,10 @@ export type Project = {
   user_id: string;
   name: string;
   created_at: string;
+  /** Cover image link. Missing until migration 0014. */
+  image_url?: string | null;
+  /** Goal date ("YYYY-MM-DD"). Missing until migration 0014. */
+  target_date?: string | null;
 };
 
 export type Task = {
